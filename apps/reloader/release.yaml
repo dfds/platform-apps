@@ -25,3 +25,7 @@ spec:
       logFormat: "json"
       ignoreJobs: true
       enableHA: true
+      service: 
+        labels: 
+          scrape-service-metrics: "true"
+        port: 9090
