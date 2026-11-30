@@ -40,6 +40,16 @@ results:
   - kyverno/excluded-kyverno
   kind: Secret
   result: skip
+- policy: require-external-secret-label
+  resources:
+  - default/type-helm-release
+  kind: Secret
+  result: skip
+- policy: require-external-secret-label
+  resources:
+  - default/type-serviceaccount
+  kind: Secret
+  result: skip
 - policy: require-probes
   resources:
   - default/probes-ok
