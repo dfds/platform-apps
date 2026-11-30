@@ -1,0 +1,306 @@
+---
+# Source: k8s-monitoring/templates/alloy-config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-k8s-monitoring-alloy-receiver
+  namespace: grafana
+data:
+  config.alloy: |-
+    // Feature: Application Observability
+    declare "application_observability" {
+      argument "metrics_destinations" {
+        comment = "Must be a list of metrics destinations where collected metrics should be forwarded to"
+      }
+
+      argument "logs_destinations" {
+        comment = "Must be a list of log destinations where collected logs should be forwarded to"
+      }
+
+      argument "traces_destinations" {
+        comment = "Must be a list of trace destinations where collected trace should be forwarded to"
+      }
+
+      // OTLP Receiver
+      otelcol.receiver.otlp "receiver" {
+        grpc {
+          endpoint = "0.0.0.0:4317"
+          include_metadata = false
+          max_recv_msg_size = "4MiB"
+          read_buffer_size = "512KiB"
+          write_buffer_size = "32KiB"
+        }
+        debug_metrics {
+          disable_high_cardinality_metrics = true
+        }
+        output {
+          metrics = [otelcol.processor.resourcedetection.default.input]
+          logs = [otelcol.processor.resourcedetection.default.input]
+          traces = [otelcol.processor.resourcedetection.default.input]
+        }
+      }
+
+      // Resource Detection Processor
+      otelcol.processor.resourcedetection "default" {
+        detectors = ["env","system"]
+        override = true
+
+        system {
+          hostname_sources = ["os"]
+        }
+
+        output {
+          metrics = [otelcol.processor.k8sattributes.default.input]
+          logs = [otelcol.processor.k8sattributes.default.input]
+          traces = [otelcol.processor.k8sattributes.default.input]
+        }
+      }
+
+      // K8s Attributes Processor
+      otelcol.processor.k8sattributes "default" {
+        extract {
+          metadata = ["k8s.namespace.name","k8s.pod.name","k8s.deployment.name","k8s.statefulset.name","k8s.daemonset.name","k8s.cronjob.name","k8s.job.name","k8s.node.name","k8s.pod.uid","k8s.pod.start_time"]
+        }
+        pod_association {
+          source {
+            from = "resource_attribute"
+            name = "k8s.pod.ip"
+          }
+        }
+        pod_association {
+          source {
+            from = "resource_attribute"
+            name = "k8s.pod.uid"
+          }
+        }
+        pod_association {
+          source {
+            from = "connection"
+          }
+        }
+
+        output {
+          metrics = [otelcol.processor.transform.default.input]
+          logs = [otelcol.processor.transform.default.input]
+          traces = [otelcol.processor.transform.default.input, otelcol.connector.host_info.default.input]
+        }
+      }
+
+      // Host Info Connector
+      otelcol.connector.host_info "default" {
+        host_identifiers = [ "k8s.node.name" ]
+
+        output {
+          metrics = [otelcol.processor.batch.default.input]
+        }
+      }
+
+      // Transform Processor
+      otelcol.processor.transform "default" {
+        error_mode = "ignore"
+        log_statements {
+          context = "resource"
+          statements = [
+            "set(attributes[\"pod\"], attributes[\"k8s.pod.name\"])",
+            "set(attributes[\"namespace\"], attributes[\"k8s.namespace.name\"])",
+            "set(attributes[\"loki.resource.labels\"], \"cluster, namespace, job, pod\")",
+          ]
+        }
+
+        output {
+          metrics = [otelcol.processor.batch.default.input]
+          logs = [otelcol.processor.batch.default.input]
+          traces = [otelcol.processor.batch.default.input]
+        }
+      }
+
+      // Batch Processor
+      otelcol.processor.batch "default" {
+        send_batch_size = 8192
+        send_batch_max_size = 0
+        timeout = "2s"
+
+        output {
+          metrics = argument.metrics_destinations.value
+          logs = argument.logs_destinations.value
+          traces = argument.traces_destinations.value
+        }
+      }
+    }
+    application_observability "feature" {
+      metrics_destinations = [
+        otelcol.exporter.prometheus.metricsservice.input,
+      ]
+      logs_destinations = [
+        otelcol.exporter.loki.logsservice.input,
+      ]
+      traces_destinations = [
+        otelcol.processor.attributes.tracesservice.input,
+      ]
+    }
+
+
+
+
+    // Destination: metricsService (prometheus)
+    otelcol.exporter.prometheus "metricsservice" {
+      add_metric_suffixes = true
+      forward_to = [prometheus.remote_write.metricsservice.receiver]
+    }
+
+    prometheus.remote_write "metricsservice" {
+      endpoint {
+        url = ""
+        headers = {
+          "X-Scope-OrgID" = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["tenantId"]),
+        }
+        basic_auth {
+          username = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_username"])
+          password = remote.kubernetes.secret.metricsservice.data["password"]
+        }
+        tls_config {
+          insecure_skip_verify = false
+          ca_pem = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["ca"])
+          cert_pem = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["cert"])
+          key_pem = remote.kubernetes.secret.metricsservice.data["key"]
+        }
+        send_native_histograms = false
+
+        queue_config {
+          capacity = 10000
+          min_shards = 1
+          max_shards = 50
+          max_samples_per_send = 2000
+          batch_send_deadline = "5s"
+          min_backoff = "30ms"
+          max_backoff = "5s"
+          retry_on_http_429 = true
+          sample_age_limit = "0s"
+        }
+
+        write_relabel_config {
+          source_labels = ["cluster"]
+          regex = ""
+          replacement = "${flux_cluster_name}"
+          target_label = "cluster"
+        }
+        write_relabel_config {
+          source_labels = ["k8s_cluster_name"]
+          regex = ""
+          replacement = "${flux_cluster_name}"
+          target_label = "k8s_cluster_name"
+        }
+      }
+
+      wal {
+        truncate_frequency = "2h"
+        min_keepalive_time = "5m"
+        max_keepalive_time = "8h"
+      }
+    }
+
+    remote.kubernetes.secret "metricsservice" {
+      name      = "alloy-secret"
+      namespace = "grafana"
+    }
+
+    // Destination: logsService (loki)
+    otelcol.exporter.loki "logsservice" {
+      forward_to = [loki.write.logsservice.receiver]
+    }
+
+    loki.write "logsservice" {
+      endpoint {
+        url = ""
+        tenant_id = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["tenantId"])
+        basic_auth {
+          username = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_username"])
+          password = remote.kubernetes.secret.logsservice.data["password"]
+        }
+        tls_config {
+          insecure_skip_verify = false
+          ca_pem = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["ca"])
+          cert_pem = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["cert"])
+          key_pem = remote.kubernetes.secret.logsservice.data["key"]
+        }
+        min_backoff_period = "500ms"
+        max_backoff_period = "5m"
+        max_backoff_retries = "10"
+      }
+      external_labels = {
+        "cluster" = "${flux_cluster_name}",
+        "k8s_cluster_name" = "${flux_cluster_name}",
+      }
+    }
+
+    remote.kubernetes.secret "logsservice" {
+      name      = "alloy-secret"
+      namespace = "grafana"
+    }
+
+    // Destination: tracesService (otlp)
+
+    otelcol.processor.attributes "tracesservice" {
+      output {
+        traces = [otelcol.processor.transform.tracesservice.input]
+      }
+    }
+
+    otelcol.processor.transform "tracesservice" {
+      error_mode = "ignore"
+
+      trace_statements {
+        context = "resource"
+        statements = [
+          `set(attributes["cluster"], "${flux_cluster_name}")`,
+          `set(attributes["k8s.cluster.name"], "${flux_cluster_name}")`,
+        ]
+      }
+
+      output {
+        traces = [otelcol.processor.batch.tracesservice.input]
+      }
+    }
+
+    otelcol.processor.batch "tracesservice" {
+      timeout = "2s"
+      send_batch_size = 8192
+      send_batch_max_size = 0
+
+      output {
+        traces = [otelcol.exporter.otlp.tracesservice.input]
+      }
+    }
+    otelcol.exporter.otlp "tracesservice" {
+      client {
+        endpoint = ""
+        auth = otelcol.auth.basic.tracesservice.handler
+        headers = {
+          "X-Scope-OrgID" = convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tenantId"]),
+        }
+        tls {
+          insecure = false
+          insecure_skip_verify = false
+          ca_pem = convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["ca"])
+          cert_pem = convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["cert"])
+          key_pem = remote.kubernetes.secret.tracesservice.data["key"]
+        }
+      }
+
+      retry_on_failure {
+        enabled = true
+        initial_interval = "5s"
+        max_interval = "30s"
+        max_elapsed_time = "5m"
+      }
+    }
+
+    otelcol.auth.basic "tracesservice" {
+      username = convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tempo_username"])
+      password = remote.kubernetes.secret.tracesservice.data["password"]
+    }
+
+    remote.kubernetes.secret "tracesservice" {
+      name      = "alloy-secret"
+      namespace = "grafana"
+    }
