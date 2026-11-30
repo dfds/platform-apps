@@ -309,3 +309,13 @@ spec:
     image: nginx
     securityContext:
       allowPrivilegeEscalation: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-security-context
+  namespace: default
+spec:
+  containers:
+  - name: app
+    image: nginx
