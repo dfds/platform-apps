@@ -94,6 +94,11 @@ results:
   - kyverno/excluded-kyverno
   kind: Pod
   result: skip
+- policy: disallow-privilege-escalation
+  resources:
+  - default/no-security-context
+  kind: Pod
+  result: fail
 - policy: require-run-as-nonroot
   resources:
   - default/compliant
