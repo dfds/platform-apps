@@ -24,3 +24,5 @@ spec:
       watchGlobally: true
       logFormat: "json"
       ignoreJobs: true
+      enableHA: true
+      podMonitor.enabled: true
