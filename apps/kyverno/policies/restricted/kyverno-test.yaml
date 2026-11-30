@@ -264,3 +264,8 @@ results:
   - kyverno/excluded-kyverno
   kind: Pod
   result: skip
+- policy: restrict-capabilities
+  resources:
+  - default/no-security-context
+  kind: Pod
+  result: fail
