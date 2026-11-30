@@ -179,6 +179,11 @@ results:
   - kyverno/excluded-kyverno
   kind: Pod
   result: skip
+- policy: require-run-as-nonroot
+  resources:
+  - default/no-security-context
+  kind: Pod
+  result: fail
 - policy: restrict-capabilities
   resources:
   - default/compliant
