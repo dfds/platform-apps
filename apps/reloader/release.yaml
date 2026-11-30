@@ -15,10 +15,6 @@ spec:
         name: stakater
         namespace: reloader
   interval: 1m
-  install:
-    crds: Skip
-  upgrade:
-    crds: Skip
   values:
     reloader:
       watchGlobally: true
@@ -29,3 +25,4 @@ spec:
         labels: 
           scrape-service-metrics: "true"
         port: 9090
+      replicas: 3
