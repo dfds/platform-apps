@@ -25,4 +25,3 @@ spec:
       logFormat: "json"
       ignoreJobs: true
       enableHA: true
-      podMonitor.enabled: true
