@@ -25,4 +25,5 @@ spec:
         labels: 
           scrape-service-metrics: "true"
         port: 9090
-      replicas: 3
+      deployment:
+        replicas: 3
