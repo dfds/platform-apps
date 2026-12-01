@@ -29,6 +29,7 @@ spec:
     destinations:
       - name: metricsService
         type: prometheus
+        urlFrom: convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_hostname"]) + "/api/prom/push"
         secret:
           create: false
           name: alloy-secret
@@ -39,6 +40,7 @@ spec:
           passwordKey: password
       - name: logsService
         type: loki
+        urlFrom: convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
         secret:
           create: false
           name: alloy-secret
@@ -49,6 +51,7 @@ spec:
           passwordKey: password
       - name: tracesService
         type: otlp
+        urlFrom: convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tempo_hostname"])
         metrics:
           enabled: false
         logs:
@@ -141,6 +144,9 @@ spec:
           useDefaultAllowList: true
           includeMetrics:
             - node_sockstat_sockets_used
+      windows-exporter:
+        enabled: false
+        deploy: false
       opencost:
         enabled: false
       kubelet:
@@ -226,6 +232,14 @@ spec:
       enabled: true
       journal:
         units: []
+      extraLogProcessingStages: |-
+        stage.truncate {
+          rule {
+            source_type = "line"
+            limit = "256KiB"
+            suffix = " [truncated]"
+          }
+        }
     alloy-logs:
       alloy:
         resources:
@@ -279,7 +293,7 @@ spec:
         }
 
         loki.process "size_guard" {
-          forward_to = [loki.write.logs_service.receiver]
+          forward_to = [loki.write.logsservice.receiver]
 
           stage.truncate {
             rule {
@@ -313,15 +327,10 @@ spec:
         otlp:
           grpc:
             enabled: true
+          http:
+            enabled: true
     alloy-receiver:
       alloy:
-        clustering:
-          enabled: true
-        storagePath: /var/lib/agent
-        mounts:
-          extra:
-            - mountPath: /var/lib/agent
-              name: agent-wal
         resources:
           requests:
             cpu: 200m
@@ -329,6 +338,7 @@ spec:
           limits:
             memory: ${flux_grafana_agent_resource_memory}
       controller:
+        type: deployment
         replicas: ${flux_grafana_agent_replicas}
         priorityClassName: cluster-observability
         tolerations:
@@ -345,27 +355,16 @@ spec:
                       operator: In
                       values:
                         - observability
-        volumeClaimTemplates:
-          - metadata:
-              name: agent-wal
-            spec:
-              accessModes:
-                - ReadWriteOnce
-              storageClassName: csi-gp3
-              resources:
-                requests:
-                  storage: ${flux_grafana_agent_storage_size}
       enabled: true
     prometheusOperatorObjects:
       enabled: true
       serviceMonitors:
         enabled: true
-        selector: |-
-          match_expression {
-            key = "release"
-            operator = "NotIn"
-            values = ["monitoring"]
-          }
+        labelExpressions:
+          - key: release
+            operator: NotIn
+            values:
+              - monitoring
     integrations:
       alloy:
         instances:

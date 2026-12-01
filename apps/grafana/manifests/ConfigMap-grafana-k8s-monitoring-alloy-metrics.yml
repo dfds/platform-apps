@@ -415,46 +415,6 @@ data:
         }
         forward_to = argument.metrics_destinations.value
       }
-
-      discovery.kubernetes "windows_exporter_pods" {
-        role = "pod"
-        namespaces {
-          names = ["grafana"]
-        }
-        selectors {
-          role = "pod"
-          label = "app.kubernetes.io/name=windows-exporter,release=grafana-k8s-monitoring"
-        }
-      }
-
-      discovery.relabel "windows_exporter" {
-        targets = discovery.kubernetes.windows_exporter_pods.targets
-        rule {
-          source_labels = ["__meta_kubernetes_pod_node_name"]
-          action = "replace"
-          target_label = "instance"
-        }
-      }
-
-      prometheus.scrape "windows_exporter" {
-        job_name   = "integrations/windows-exporter"
-        targets  = discovery.relabel.windows_exporter.output
-        scrape_interval = "120s"
-        clustering {
-          enabled = true
-        }
-        forward_to = [prometheus.relabel.windows_exporter.receiver]
-      }
-
-      prometheus.relabel "windows_exporter" {
-        max_cache_size = 100000
-        rule {
-          source_labels = ["__name__"]
-          regex = "up|scrape_samples_scraped|windows_.*|node_cpu_seconds_total|node_filesystem_size_bytes|node_filesystem_avail_bytes|container_cpu_usage_seconds_total"
-          action = "keep"
-        }
-        forward_to = argument.metrics_destinations.value
-      }
     }
     cluster_metrics "feature" {
       metrics_destinations = [
@@ -491,6 +451,13 @@ data:
 
       // Prometheus Operator ServiceMonitor objects
       prometheus.operator.servicemonitors "service_monitors" {
+        selector {
+          match_expression {
+            key = "release"
+            operator = "NotIn"
+            values = ["monitoring"]
+          }
+        }
         clustering {
           enabled = true
         }
@@ -811,7 +778,7 @@ data:
 
     prometheus.remote_write "metricsservice" {
       endpoint {
-        url = ""
+        url = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_hostname"]) + "/api/prom/push"
         headers = {
           "X-Scope-OrgID" = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["tenantId"]),
         }

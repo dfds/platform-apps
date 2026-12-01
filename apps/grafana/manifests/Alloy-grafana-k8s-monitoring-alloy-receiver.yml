@@ -8,7 +8,7 @@ metadata:
 spec:
   alloy:
     clustering:
-      enabled: true
+      enabled: false
       name: ""
       portName: http
     configMap:
@@ -25,6 +25,10 @@ spec:
         port: 4317
         protocol: TCP
         targetPort: 4317
+      - name: otlp-http
+        port: 4318
+        protocol: TCP
+        targetPort: 4318
     hostAliases: []
     lifecycle: {}
     listenAddr: 0.0.0.0
@@ -33,9 +37,7 @@ spec:
     livenessProbe: {}
     mounts:
       dockercontainers: false
-      extra:
-        - mountPath: /var/lib/agent
-          name: agent-wal
+      extra: []
       varlog: false
     resources:
       limits:
@@ -66,7 +68,7 @@ spec:
       seccompProfile:
         type: RuntimeDefault
     stabilityLevel: generally-available
-    storagePath: /var/lib/agent
+    storagePath: /tmp/alloy
     uiPathPrefix: /
   configReloader:
     customArgs: []
@@ -158,18 +160,9 @@ spec:
         key: observability.dfds
         operator: Exists
     topologySpreadConstraints: []
-    type: daemonset
+    type: deployment
     updateStrategy: {}
-    volumeClaimTemplates:
-      - metadata:
-          name: agent-wal
-        spec:
-          accessModes:
-            - ReadWriteOnce
-          resources:
-            requests:
-              storage: ${flux_grafana_agent_storage_size}
-          storageClassName: csi-gp3
+    volumeClaimTemplates: []
     volumes:
       extra: []
   crds:

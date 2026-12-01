@@ -30,6 +30,11 @@ data:
           read_buffer_size = "512KiB"
           write_buffer_size = "32KiB"
         }
+        http {
+          endpoint = "0.0.0.0:4318"
+          include_metadata = false
+          max_request_body_size = "20MiB"
+        }
         debug_metrics {
           disable_high_cardinality_metrics = true
         }
@@ -150,7 +155,7 @@ data:
 
     prometheus.remote_write "metricsservice" {
       endpoint {
-        url = ""
+        url = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_hostname"]) + "/api/prom/push"
         headers = {
           "X-Scope-OrgID" = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["tenantId"]),
         }
@@ -211,7 +216,7 @@ data:
 
     loki.write "logsservice" {
       endpoint {
-        url = ""
+        url = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
         tenant_id = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["tenantId"])
         basic_auth {
           username = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_username"])
@@ -273,7 +278,7 @@ data:
     }
     otelcol.exporter.otlp "tracesservice" {
       client {
-        endpoint = ""
+        endpoint = convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tempo_hostname"])
         auth = otelcol.auth.basic.tracesservice.handler
         headers = {
           "X-Scope-OrgID" = convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tenantId"]),

@@ -145,6 +145,14 @@ data:
             }
           }
         }
+            stage.truncate {
+          rule {
+            source_type = "line"
+            limit = "256KiB"
+            suffix = " [truncated]"
+          }
+        }
+
 
         // Only keep the labels that are defined in the `keepLabels` list.
         stage.label_keep {
@@ -380,7 +388,7 @@ data:
     }
 
     loki.process "size_guard" {
-      forward_to = [loki.write.logs_service.receiver]
+      forward_to = [loki.write.logsservice.receiver]
 
       stage.truncate {
         rule {
@@ -397,7 +405,7 @@ data:
 
     loki.write "logsservice" {
       endpoint {
-        url = ""
+        url = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
         tenant_id = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["tenantId"])
         basic_auth {
           username = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_username"])
