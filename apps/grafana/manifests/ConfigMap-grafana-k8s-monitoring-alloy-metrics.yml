@@ -748,7 +748,7 @@ data:
 
       alloy_integration_discovery "alloy" {
         port_name = "http-metrics"
-        label_selectors = ["app.kubernetes.io/name in (alloy-metrics,alloy-singleton,alloy-logs,alloy-receiver)"]
+        label_selectors = ["app.kubernetes.io/name in (alloy-metrics,alloy-singleton,alloy-logs)"]
       }
 
       alloy_integration_scrape  "alloy" {
