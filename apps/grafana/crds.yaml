@@ -70066,3 +70066,5 @@ spec:
       storage: true
       subresources:
         status: {}
+# Source: prometheus-operator-crds/charts/crds/templates/crd-alertmanagerconfigs.yaml
+# https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.90.1/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml
