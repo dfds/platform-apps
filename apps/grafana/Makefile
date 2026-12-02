@@ -24,7 +24,15 @@ all: crds.yaml manifests
 # Generate CRDs with helm
 crds.yaml: $(release) $(source)
 	helm show crds $(chart) --repo $(url) --version $(version) > $@
-	helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_url) --version $(prometheus_crds_version) --namespace $(namespace) | yq 'select(.kind == "CustomResourceDefinition")' >> $@
+	helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_url) --version $(prometheus_crds_version) --namespace $(namespace) \
+	  --set crds.alertmanagerconfigs.enabled=false \
+		--set crds.alertmanagers.enabled=false \
+		--set crds.prometheusagents.enabled=false \
+		--set crds.prometheuses.enabled=false \
+		--set crds.prometheusrules.enabled=false \
+		--set crds.scrapeconfigs.enabled=false \
+		--set crds.thanosrulers.enabled=false \
+	| yq 'select(.kind == "CustomResourceDefinition")' >> $@
 
 # Render template with helm (filtering away noisy annotations when diffing)
 manifests: $(release) $(source)
