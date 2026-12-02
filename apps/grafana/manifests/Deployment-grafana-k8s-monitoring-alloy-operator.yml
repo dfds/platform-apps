@@ -4,6 +4,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: grafana-k8s-monitoring-alloy-operator
+  namespace: grafana
   labels:
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: grafana-k8s-monitoring
@@ -22,15 +23,17 @@ spec:
         app.kubernetes.io/managed-by: Helm
     spec:
       serviceAccountName: grafana-k8s-monitoring-alloy-operator
+      securityContext:
+        runAsNonRoot: true
       containers:
         - name: alloy-operator
-          image: "ghcr.io/grafana/alloy-operator:1.0.3"
+          image: "ghcr.io/grafana/alloy-operator:1.12.1"
           imagePullPolicy: IfNotPresent
           args:
-            - --leader-elect
-            - --leader-election-id=grafana-k8s-monitoring-alloy-operator
             - --health-probe-bind-address=:8081
             - --metrics-bind-address=:8082
+            - --leader-elect
+            - --leader-election-id=grafana-k8s-monitoring-alloy-operator
           ports:
             - name: http
               containerPort: 8081
@@ -51,13 +54,13 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
-            limits:
-              cpu: 500m
-              memory: 128Mi
-            requests:
-              cpu: 10m
-              memory: 64Mi
+            limits: {}
+            requests: {}
           securityContext:
-            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
       nodeSelector:
         kubernetes.io/os: linux

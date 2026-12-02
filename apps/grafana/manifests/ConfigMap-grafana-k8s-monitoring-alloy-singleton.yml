@@ -6,7 +6,7 @@ metadata:
   name: grafana-k8s-monitoring-alloy-singleton
   namespace: grafana
 data:
-  config.alloy: |-
+  config.alloy: |
     // Feature: Cluster Events
     declare "cluster_events" {
       argument "logs_destinations" {
@@ -73,7 +73,6 @@ data:
             }
           }
         }
-        // set the structured metadata values
         stage.structured_metadata {
           values = {
             "name" = "name",
@@ -146,6 +145,8 @@ data:
     // Destination: metricsService (prometheus)
     otelcol.exporter.prometheus "metricsservice" {
       add_metric_suffixes = true
+      resource_to_telemetry_conversion = false
+      keep_identifying_resource_attributes = false
       forward_to = [prometheus.remote_write.metricsservice.receiver]
     }
 
@@ -178,25 +179,16 @@ data:
           retry_on_http_429 = true
           sample_age_limit = "0s"
         }
-
-        write_relabel_config {
-          source_labels = ["cluster"]
-          regex = ""
-          replacement = "${flux_cluster_name}"
-          target_label = "cluster"
-        }
-        write_relabel_config {
-          source_labels = ["k8s_cluster_name"]
-          regex = ""
-          replacement = "${flux_cluster_name}"
-          target_label = "k8s_cluster_name"
-        }
       }
 
       wal {
         truncate_frequency = "2h"
         min_keepalive_time = "5m"
         max_keepalive_time = "8h"
+      }
+      external_labels = {
+        "cluster" = "${flux_cluster_name}",
+        "k8s_cluster_name" = "${flux_cluster_name}",
       }
     }
 
@@ -213,6 +205,7 @@ data:
     loki.write "logsservice" {
       endpoint {
         url = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
+        retry_on_http_429 = true
         tenant_id = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["tenantId"])
         basic_auth {
           username = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_username"])
@@ -238,11 +231,10 @@ data:
       name      = "alloy-secret"
       namespace = "grafana"
     }
-  self-reporting-metric.prom: |
-
+  self-reporting-metric.prom: |+
     # HELP grafana_kubernetes_monitoring_build_info A metric to report the version of the Kubernetes Monitoring Helm chart
     # TYPE grafana_kubernetes_monitoring_build_info gauge
-    grafana_kubernetes_monitoring_build_info{version="2.1.4", namespace="grafana"} 1
+    grafana_kubernetes_monitoring_build_info{version="3.8.13", namespace="grafana"} 1
     # HELP grafana_kubernetes_monitoring_feature_info A metric to report the enabled features of the Kubernetes Monitoring Helm chart
     # TYPE grafana_kubernetes_monitoring_feature_info gauge
     grafana_kubernetes_monitoring_feature_info{deployments="kube-state-metrics,node-exporter", feature="clusterMetrics", sources="kubelet,kubeletResource,cadvisor,kube-state-metrics,node-exporter", version="1.0.0"} 1
@@ -251,3 +243,12 @@ data:
     grafana_kubernetes_monitoring_feature_info{feature="podLogs", method="volumes", version="1.0.0"} 1
     grafana_kubernetes_monitoring_feature_info{feature="prometheusOperatorObjects", sources="ServiceMonitors,PodMonitors,Probes", version="1.0.0"} 1
     grafana_kubernetes_monitoring_feature_info{feature="integrations", sources="alloy", version="1.0.0"} 1
+    # EOF
+
+
+
+
+
+
+
+

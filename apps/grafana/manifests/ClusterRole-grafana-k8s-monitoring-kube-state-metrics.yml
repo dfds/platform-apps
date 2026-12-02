@@ -25,23 +25,23 @@ rules:
     resources:
       - cronjobs
     verbs: ["list", "watch"]
-  - apiGroups: ["extensions", "apps"]
+  - apiGroups: ["apps"]
     resources:
       - daemonsets
     verbs: ["list", "watch"]
-  - apiGroups: ["extensions", "apps"]
+  - apiGroups: ["apps"]
     resources:
       - deployments
     verbs: ["list", "watch"]
-  - apiGroups: [""]
+  - apiGroups: ["discovery.k8s.io"]
     resources:
-      - endpoints
+      - endpointslices
     verbs: ["list", "watch"]
   - apiGroups: ["autoscaling"]
     resources:
       - horizontalpodautoscalers
     verbs: ["list", "watch"]
-  - apiGroups: ["extensions", "networking.k8s.io"]
+  - apiGroups: ["networking.k8s.io"]
     resources:
       - ingresses
     verbs: ["list", "watch"]
@@ -89,7 +89,7 @@ rules:
     resources:
       - pods
     verbs: ["list", "watch"]
-  - apiGroups: ["extensions", "apps"]
+  - apiGroups: ["apps"]
     resources:
       - replicasets
     verbs: ["list", "watch"]

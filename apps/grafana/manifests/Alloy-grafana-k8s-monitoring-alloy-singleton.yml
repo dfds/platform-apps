@@ -5,23 +5,28 @@ kind: Alloy
 metadata:
   name: grafana-k8s-monitoring-alloy-singleton
   namespace: grafana
+  annotations:
+    helm.sdk.operatorframework.io/uninstall-wait: "true"
 spec:
   alloy:
     clustering:
       enabled: false
       name: ""
       portName: http
+    command: []
     configMap:
       content: ""
       create: false
       key: null
       name: null
+    enableHttpServerPort: true
     enableReporting: true
     envFrom: []
     extraArgs: []
     extraEnv: []
     extraPorts: []
     hostAliases: []
+    initialDelaySeconds: 10
     lifecycle: {}
     listenAddr: 0.0.0.0
     listenPort: 12345
@@ -56,20 +61,32 @@ spec:
         type: RuntimeDefault
     stabilityLevel: generally-available
     storagePath: /tmp/alloy
+    timeoutSeconds: 1
     uiPathPrefix: /
   configReloader:
     customArgs: []
     enabled: true
     image:
       digest: ""
+      pullPolicy: IfNotPresent
       registry: quay.io
       repository: prometheus-operator/prometheus-config-reloader
-      tag: v0.81.0
+      tag: v0.91.0@sha256:7d9e4eea5f1139e602508871f422b0116c60e87c662f3dcd234d5ab60cd0d8c1
     resources:
       requests:
         cpu: 10m
         memory: 50Mi
-    securityContext: {}
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      readOnlyRootFilesystem: true
+      runAsGroup: 65534
+      runAsNonRoot: true
+      runAsUser: 65534
+      seccompProfile:
+        type: RuntimeDefault
   controller:
     affinity:
       nodeAffinity:
@@ -85,6 +102,7 @@ spec:
       enabled: false
       horizontal:
         enabled: false
+        externalHPA: false
         maxReplicas: 5
         minReplicas: 1
         scaleDown:
@@ -126,9 +144,11 @@ spec:
     enableStatefulSetAutoDeletePVC: false
     extraAnnotations: {}
     extraContainers: []
+    extraLabels: {}
     hostNetwork: false
     hostPID: false
     initContainers: []
+    minReadySeconds: 10
     nodeSelector:
       kubernetes.io/os: linux
     parallelRollout: true
@@ -141,6 +161,7 @@ spec:
     podLabels: {}
     priorityClassName: cluster-observability
     replicas: 1
+    revisionHistoryLimit: 10
     terminationGracePeriodSeconds: null
     tolerations:
       - effect: NoSchedule
@@ -157,6 +178,7 @@ spec:
   extraObjects: []
   global:
     image:
+      pullPolicy: ""
       pullSecrets: []
       registry: ""
     podSecurityContext: {}
@@ -179,12 +201,139 @@ spec:
     pathType: Prefix
     tls: []
   nameOverride: alloy-singleton
+  networkPolicy:
+    egress:
+      - {}
+    enabled: false
+    flavor: kubernetes
+    ingress:
+      - {}
+    policyTypes:
+      - Ingress
+      - Egress
   rbac:
+    clusterRules:
+      - apiGroups:
+          - ""
+        resources:
+          - nodes
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - ""
+        resources:
+          - nodes/pods
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - ""
+        resources:
+          - nodes/metrics
+        verbs:
+          - get
+          - list
+          - watch
+      - nonResourceURLs:
+          - /metrics
+        verbs:
+          - get
     create: true
+    namespaces: []
+    rules:
+      - apiGroups:
+          - ""
+          - discovery.k8s.io
+          - networking.k8s.io
+        resources:
+          - endpoints
+          - endpointslices
+          - ingresses
+          - pods
+          - services
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - ""
+        resources:
+          - pods
+          - pods/log
+          - namespaces
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - monitoring.grafana.com
+        resources:
+          - podlogs
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - monitoring.coreos.com
+        resources:
+          - prometheusrules
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - monitoring.coreos.com
+        resources:
+          - alertmanagerconfigs
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - monitoring.coreos.com
+        resources:
+          - podmonitors
+          - servicemonitors
+          - probes
+          - scrapeconfigs
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - ""
+        resources:
+          - events
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - ""
+        resources:
+          - configmaps
+          - secrets
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - apps
+          - extensions
+        resources:
+          - replicasets
+        verbs:
+          - get
+          - list
+          - watch
   service:
     annotations: {}
     clusterIP: ""
     enabled: true
+    externalTrafficPolicy: Cluster
     internalTrafficPolicy: Cluster
     nodePort: 31128
     type: ClusterIP

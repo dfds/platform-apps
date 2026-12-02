@@ -1,9 +1,9 @@
 ---
-# Source: k8s-monitoring/charts/alloy-operator/templates/rbac.yaml
+# Source: k8s-monitoring/charts/alloy-operator/templates/rbac/alloy-manager.yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: grafana-k8s-monitoring-alloy-operator-alloy-editor-role
+  name: grafana-k8s-monitoring-alloy-operator-alloy-manager
   labels:
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: grafana-k8s-monitoring
@@ -13,6 +13,8 @@ rules:
       - collectors.grafana.com
     resources:
       - alloys
+      - alloys/status
+      - alloys/finalizers
     verbs:
       - create
       - delete
@@ -21,9 +23,3 @@ rules:
       - patch
       - update
       - watch
-  - apiGroups:
-      - collectors.grafana.com
-    resources:
-      - alloys/status
-    verbs:
-      - get

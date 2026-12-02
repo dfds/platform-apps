@@ -6,7 +6,7 @@ metadata:
   name: grafana-k8s-monitoring-alloy-metrics
   namespace: grafana
 data:
-  config.alloy: |-
+  config.alloy: |
     // Feature: Cluster Metrics
     declare "cluster_metrics" {
       argument "metrics_destinations" {
@@ -40,6 +40,11 @@ data:
         job_name = "integrations/kubernetes/kubelet"
         scheme   = "https"
         scrape_interval = "120s"
+        scrape_timeout = "10s"
+        scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
+        scrape_classic_histograms = false
+        scrape_native_histograms = false
+        convert_classic_histograms_to_nhcb = false
         bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
         tls_config {
@@ -80,6 +85,11 @@ data:
         job_name = "integrations/kubernetes/resources"
         scheme   = "https"
         scrape_interval = "120s"
+        scrape_timeout = "10s"
+        scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
+        scrape_classic_histograms = false
+        scrape_native_histograms = false
+        convert_classic_histograms_to_nhcb = false
         bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
         tls_config {
@@ -120,6 +130,11 @@ data:
         job_name = "integrations/kubernetes/cadvisor"
         scheme = "https"
         scrape_interval = "120s"
+        scrape_timeout = "10s"
+        scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
+        scrape_classic_histograms = false
+        scrape_native_histograms = false
+        convert_classic_histograms_to_nhcb = false
         bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
         tls_config {
@@ -139,7 +154,7 @@ data:
         max_cache_size = 100000
         rule {
           source_labels = ["__name__"]
-          regex = "up|scrape_samples_scraped|container_cpu_cfs_periods_total|container_cpu_cfs_throttled_periods_total|container_cpu_usage_seconds_total|container_fs_reads_bytes_total|container_fs_reads_total|container_fs_writes_bytes_total|container_fs_writes_total|container_memory_cache|container_memory_rss|container_memory_swap|container_memory_working_set_bytes|container_network_receive_bytes_total|container_network_receive_packets_dropped_total|container_network_receive_packets_total|container_network_transmit_bytes_total|container_network_transmit_packets_dropped_total|container_network_transmit_packets_total|machine_memory_bytes"
+          regex = "up|scrape_samples_scraped|container_cpu_cfs_periods_total|container_cpu_cfs_throttled_periods_total|container_cpu_usage_seconds_total|container_fs_reads_bytes_total|container_fs_reads_total|container_fs_writes_bytes_total|container_fs_writes_total|container_memory_cache|container_memory_rss|container_memory_swap|container_memory_usage_bytes|container_memory_working_set_bytes|container_network_receive_bytes_total|container_network_receive_packets_dropped_total|container_network_receive_packets_total|container_network_transmit_bytes_total|container_network_transmit_packets_dropped_total|container_network_transmit_packets_total|machine_memory_bytes"
           action = "keep"
         }
         // Drop empty container labels, addressing https://github.com/google/cadvisor/issues/2688
@@ -246,6 +261,11 @@ data:
         targets = discovery.relabel.kube_state_metrics.output
         job_name = "integrations/kubernetes/kube-state-metrics"
         scrape_interval = "120s"
+        scrape_timeout = "10s"
+        scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
+        scrape_classic_histograms = false
+        scrape_native_histograms = false
+        convert_classic_histograms_to_nhcb = false
         scheme = "http"
         bearer_token_file = ""
         tls_config {
@@ -262,7 +282,7 @@ data:
         max_cache_size = 100000
         rule {
           source_labels = ["__name__"]
-          regex = "up|scrape_samples_scraped|kube_configmap_info|kube_configmap_metadata_resource_version|kube_daemonset.*|kube_deployment_metadata_generation|kube_deployment_spec_replicas|kube_deployment_status_condition|kube_deployment_status_observed_generation|kube_deployment_status_replicas_available|kube_deployment_status_replicas_updated|kube_horizontalpodautoscaler_spec_max_replicas|kube_horizontalpodautoscaler_spec_min_replicas|kube_horizontalpodautoscaler_status_current_replicas|kube_horizontalpodautoscaler_status_desired_replicas|kube_job.*|kube_namespace_status_phase|kube_node.*|kube_persistentvolume_status_phase|kube_persistentvolumeclaim_access_mode|kube_persistentvolumeclaim_info|kube_persistentvolumeclaim_labels|kube_persistentvolumeclaim_resource_requests_storage_bytes|kube_persistentvolumeclaim_status_phase|kube_pod_container_info|kube_pod_container_resource_limits|kube_pod_container_resource_requests|kube_pod_container_status_last_terminated_reason|kube_pod_container_status_restarts_total|kube_pod_container_status_waiting_reason|kube_pod_info|kube_pod_owner|kube_pod_spec_volumes_persistentvolumeclaims_info|kube_pod_start_time|kube_pod_status_phase|kube_pod_status_reason|kube_replicaset.*|kube_resourcequota|kube_secret_metadata_resource_version|kube_statefulset.*|kube_deployment_status_replicas_unavailable|kube_pod_deletion_timestamp"
+          regex = "up|scrape_samples_scraped|kube_configmap_info|kube_configmap_metadata_resource_version|kube_cronjob.*|kube_daemonset.*|kube_deployment_metadata_generation|kube_deployment_spec_replicas|kube_deployment_status_condition|kube_deployment_status_observed_generation|kube_deployment_status_replicas_available|kube_deployment_status_replicas_updated|kube_horizontalpodautoscaler_spec_max_replicas|kube_horizontalpodautoscaler_spec_min_replicas|kube_horizontalpodautoscaler_status_current_replicas|kube_horizontalpodautoscaler_status_desired_replicas|kube_job.*|kube_namespace_status_phase|kube_node.*|kube_persistentvolume_status_phase|kube_persistentvolumeclaim_access_mode|kube_persistentvolumeclaim_info|kube_persistentvolumeclaim_labels|kube_persistentvolumeclaim_resource_requests_storage_bytes|kube_persistentvolumeclaim_status_phase|kube_pod_completion_time|kube_pod_container_info|kube_pod_container_resource_limits|kube_pod_container_resource_requests|kube_pod_container_status_last_terminated_reason|kube_pod_container_status_last_terminated_timestamp|kube_pod_container_status_restarts_total|kube_pod_container_status_waiting_reason|kube_pod_info|kube_pod_owner|kube_pod_restart_policy|kube_pod_spec_volumes_persistentvolumeclaims_info|kube_pod_start_time|kube_pod_status_phase|kube_pod_status_reason|kube_pod_init_.*|kube_replicaset.*|kube_resourcequota|kube_secret_metadata_resource_version|kube_statefulset.*|kube_deployment_status_replicas_unavailable|kube_pod_deletion_timestamp"
           action = "keep"
         }
         rule {
@@ -387,8 +407,13 @@ data:
         targets = discovery.relabel.node_exporter.output
         job_name = "integrations/node_exporter"
         scrape_interval = "120s"
+        scrape_timeout = "10s"
+        scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
+        scrape_classic_histograms = false
+        scrape_native_histograms = false
         scheme = "http"
         bearer_token_file = ""
+        convert_classic_histograms_to_nhcb = false
         tls_config {
           insecure_skip_verify = true
         }
@@ -434,6 +459,8 @@ data:
         }
         scrape {
           default_scrape_interval = "120s"
+          default_scrape_timeout = "10s"
+          scrape_native_histograms = false
         }
         forward_to = argument.metrics_destinations.value
       }
@@ -445,12 +472,15 @@ data:
         }
         scrape {
           default_scrape_interval = "120s"
+          default_scrape_timeout = "10s"
+          scrape_native_histograms = false
         }
         forward_to = argument.metrics_destinations.value
       }
 
       // Prometheus Operator ServiceMonitor objects
       prometheus.operator.servicemonitors "service_monitors" {
+        kubernetes_role = "endpointslice"
         selector {
           match_expression {
             key = "release"
@@ -463,6 +493,8 @@ data:
         }
         scrape {
           default_scrape_interval = "120s"
+          default_scrape_timeout = "10s"
+          scrape_native_histograms = false
         }
         forward_to = argument.metrics_destinations.value
       }
@@ -639,6 +671,26 @@ data:
           optional = true
         }
 
+        argument "scrape_timeout" {
+          comment = "The timeout for scraping metrics from the targets (default: 10s)"
+          optional = true
+        }
+
+        argument "scrape_protocols" {
+          comment = "The scrape protocols to use for scraping metrics"
+          optional = true
+        }
+
+        argument "scrape_classic_histograms" {
+          comment = "Whether to scrape classic histograms (default: false)."
+          optional = true
+        }
+
+        argument "scrape_native_histograms" {
+          comment = "Whether to scrape native histograms (default: false)."
+          optional = true
+        }
+
         argument "max_cache_size" {
           comment = "The maximum number of elements to hold in the relabeling cache (default: 100000).  This should be at least 2x-5x your largest scrape target or samples appended rate."
           optional = true
@@ -654,6 +706,10 @@ data:
           forward_to = [prometheus.relabel.alloy.receiver]
           targets = argument.targets.value
           scrape_interval = coalesce(argument.scrape_interval.value, "60s")
+          scrape_timeout = coalesce(argument.scrape_timeout.value, "10s")
+          scrape_protocols = argument.scrape_protocols.value
+          scrape_classic_histograms = argument.scrape_classic_histograms.value
+          scrape_native_histograms = argument.scrape_native_histograms.value
 
           clustering {
             enabled = coalesce(argument.clustering.value, false)
@@ -751,12 +807,16 @@ data:
         label_selectors = ["app.kubernetes.io/name in (alloy-metrics,alloy-singleton,alloy-logs)"]
       }
 
-      alloy_integration_scrape  "alloy" {
+      alloy_integration_scrape "alloy" {
         targets = alloy_integration_discovery.alloy.output
         job_label = "integrations/alloy"
         clustering = true
         keep_metrics = "up|scrape_samples_scraped|alloy_build_info"
         scrape_interval = "120s"
+        scrape_timeout = "10s"
+        scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
+        scrape_classic_histograms = false
+        scrape_native_histograms = false
         max_cache_size = 100000
         forward_to = argument.metrics_destinations.value
       }
@@ -773,6 +833,8 @@ data:
     // Destination: metricsService (prometheus)
     otelcol.exporter.prometheus "metricsservice" {
       add_metric_suffixes = true
+      resource_to_telemetry_conversion = false
+      keep_identifying_resource_attributes = false
       forward_to = [prometheus.remote_write.metricsservice.receiver]
     }
 
@@ -805,25 +867,16 @@ data:
           retry_on_http_429 = true
           sample_age_limit = "0s"
         }
-
-        write_relabel_config {
-          source_labels = ["cluster"]
-          regex = ""
-          replacement = "${flux_cluster_name}"
-          target_label = "cluster"
-        }
-        write_relabel_config {
-          source_labels = ["k8s_cluster_name"]
-          regex = ""
-          replacement = "${flux_cluster_name}"
-          target_label = "k8s_cluster_name"
-        }
       }
 
       wal {
         truncate_frequency = "2h"
         min_keepalive_time = "5m"
         max_keepalive_time = "8h"
+      }
+      external_labels = {
+        "cluster" = "${flux_cluster_name}",
+        "k8s_cluster_name" = "${flux_cluster_name}",
       }
     }
 
