@@ -4193,3 +4193,5 @@ spec:
       storage: true
       subresources:
         status: {}
+# Source: prometheus-operator-crds/charts/crds/templates/crd-podmonitors.yaml
+# https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.90.1/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml
