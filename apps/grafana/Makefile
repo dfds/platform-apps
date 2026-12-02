@@ -12,14 +12,18 @@ chart := $(shell yq '.spec.chart.spec.chart' $(release))
 values := yq '.spec.values' $(release)
 url := $(shell yq '.spec.url' $(source))
 
+# The Prometheus Operator CRDs are not bundled with the k8s-monitoring chart since v4
+prometheus_crds_chart := prometheus-operator-crds
+prometheus_crds_url := https://prometheus-community.github.io/helm-charts
+prometheus_crds_version := 28.0.1
+
 # Run all tasks
 all: crds.yaml manifests
 
 # Generate CRDs with helm
 crds.yaml: $(release) $(source)
 	helm show crds $(chart) --repo $(url) --version $(version) > $@
-	echo "---" >> $@
-	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))") --set prometheus-operator-crds.enabled=true | yq 'select(.kind == "CustomResourceDefinition")' >> $@
+	helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_url) --version $(prometheus_crds_version) --namespace $(namespace) | yq 'select(.kind == "CustomResourceDefinition")' >> $@
 
 # Render template with helm (filtering away noisy annotations when diffing)
 manifests: $(release) $(source)
