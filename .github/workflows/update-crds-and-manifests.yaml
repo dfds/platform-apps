@@ -35,7 +35,7 @@ jobs:
       uses: alexellis/arkade-get@master
       with:
         # renovate: datasource=github-tags depName=helm/helm versioning=semver
-        helm: v4.3.0
+        helm: v4.3.2
         # renovate: datasource=github-tags depName=mikefarah/yq versioning=semver
         yq: v4.53.3
 
