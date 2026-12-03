@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: grafana-k8s-monitoring-alloy-metrics
+  name: grafana-k8s-monitoring-alloy
   namespace: grafana
 data:
   config.alloy: |

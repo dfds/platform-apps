@@ -35,9 +35,9 @@ spec:
             - /bin/bash
             - -ce
             - |
-              echo "Deleting Alloy instance: alloy/grafana-k8s-monitoring-alloy-metrics..."
-              kubectl delete alloy/grafana-k8s-monitoring-alloy-metrics --ignore-not-found=true --wait
-              kubectl wait --for=delete alloy/grafana-k8s-monitoring-alloy-metrics --timeout=60s || echo "Timed out waiting for deletion of alloy/grafana-k8s-monitoring-alloy-metrics or it may not exist."
+              echo "Deleting Alloy instance: alloy/grafana-k8s-monitoring-alloy..."
+              kubectl delete alloy/grafana-k8s-monitoring-alloy --ignore-not-found=true --wait
+              kubectl wait --for=delete alloy/grafana-k8s-monitoring-alloy --timeout=60s || echo "Timed out waiting for deletion of alloy/grafana-k8s-monitoring-alloy or it may not exist."
 
               echo "Deleting Alloy instance: alloy/grafana-k8s-monitoring-alloy-singleton..."
               kubectl delete alloy/grafana-k8s-monitoring-alloy-singleton --ignore-not-found=true --wait

@@ -3,7 +3,7 @@
 apiVersion: collectors.grafana.com/v1alpha1
 kind: Alloy
 metadata:
-  name: grafana-k8s-monitoring-alloy-metrics
+  name: grafana-k8s-monitoring-alloy
   namespace: grafana
   annotations:
     helm.sdk.operatorframework.io/uninstall-wait: "true"
@@ -192,6 +192,7 @@ spec:
   crds:
     create: false
   extraObjects: []
+  fullnameOverride: grafana-k8s-monitoring-alloy
   global:
     image:
       pullPolicy: ""

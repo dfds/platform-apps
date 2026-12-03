@@ -166,6 +166,7 @@ spec:
       apiServer:
         enabled: false
     alloy-metrics:
+      fullnameOverride: grafana-k8s-monitoring-alloy
       alloy:
         clustering:
           enabled: true
