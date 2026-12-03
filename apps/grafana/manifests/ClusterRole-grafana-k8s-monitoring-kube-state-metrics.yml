@@ -1,5 +1,5 @@
 ---
-# Source: k8s-monitoring/charts/kube-state-metrics/templates/role.yaml
+# Source: k8s-monitoring/charts/clusterMetrics/charts/kube-state-metrics/templates/role.yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
