@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: k8s-monitoring
-      version: 1.6.52
+      version: 3.8.13
       sourceRef:
         kind: HelmRepository
         name: grafana
@@ -24,110 +24,149 @@ spec:
   values:
     cluster:
       name: ${flux_cluster_name}
-    externalServices:
-      prometheus:
-        hostKey: prom_hostname
+    global:
+      scrapeInterval: 120s
+    destinations:
+      - name: metricsService
+        type: prometheus
+        urlFrom: convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_hostname"]) + "/api/prom/push"
         secret:
           create: false
           name: alloy-secret
           namespace: grafana
-        basicAuth:
+        auth:
+          type: basic
           usernameKey: prom_username
           passwordKey: password
-      loki:
-        hostKey: loki_hostname
+      - name: logsService
+        type: loki
+        urlFrom: convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
         secret:
           create: false
           name: alloy-secret
           namespace: grafana
-        basicAuth:
+        auth:
+          type: basic
           usernameKey: loki_username
           passwordKey: password
-      tempo:
-        hostKey: tempo_hostname
+      - name: tracesService
+        type: otlp
+        urlFrom: convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tempo_hostname"])
+        metrics:
+          enabled: false
+        logs:
+          enabled: false
+        traces:
+          enabled: true
         secret:
           create: false
           name: alloy-secret
           namespace: grafana
-        basicAuth:
+        auth:
+          type: basic
           usernameKey: tempo_username
           passwordKey: password
-    opencost:
-      enabled: false
-    traces:
+    clusterMetrics:
       enabled: true
-    logs:
-      enabled: true
-      pod_logs:
-        enabled: true
-        extraRelabelingRules: |-
+      kube-state-metrics:
+        customLabels:
+          jobLabel: kube-state-metrics
+        resources:
+          requests:
+            cpu: 20m
+            memory: 1Gi
+          limits:
+            memory: 1Gi
+        priorityClassName: cluster-observability
+        rbac:
+          create: true
+          extraRules:
+            - apiGroups:
+                - traefik.io
+              resources:
+                - ingressroutes
+                - middlewares
+                - tlsoptions
+              verbs:
+                - list
+                - watch
+        tolerations:
+          - key: observability.dfds
+            operator: Exists
+            effect: NoSchedule
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 1
+                preference:
+                  matchExpressions:
+                    - key: dedicated
+                      operator: In
+                      values:
+                        - observability
+        deploy: true
+        extraMetricProcessingRules: |-
           rule {
-            action        = "replace"
-            source_labels = ["__meta_kubernetes_pod_name"]
-            regex         = "velero-.+-cluster-backup-offsite-.*"
-            target_label  = "job"
-            replacement   = "velero/velero-cluster-backup-offsite"
+            regex = "uid"
+            action = "drop"
           }
-        extraStageBlocks: |-
-          stage.truncate {
-            rule {
-              source_type = "line"
-              limit = "256KiB"
-              suffix = " [truncated]"
-            }
-          }
-      cluster_events:
+        metricsTuning:
+          useDefaultAllowList: true
+          excludeMetrics:
+            - kube_replicaset_status_ready_replicas
+            - kube_replicaset_created
+            - kube_replicaset_metadata_generation
+            - kube_replicaset_spec_replicas
+            - kube_replicaset_status_fully_labeled_replicas
+            - kube_replicaset_status_observed_generation
+            - kube_replicaset_status_replicas
+            - kube_pod_start_time
+          includeMetrics:
+            - kube_deployment_status_replicas_unavailable
+            - kube_pod_deletion_timestamp
+      node-exporter:
+        podLabels:
+          jobLabel: node-exporter
+        resources:
+          requests:
+            cpu: 20m
+            memory: 256Mi
+          limits:
+            memory: 256Mi
+        priorityClassName: node-observability
+        updateStrategy:
+          type: RollingUpdate
+          rollingUpdate:
+            maxUnavailable: 25%
+        deploy: true
         enabled: true
-      journal:
+        metricsTuning:
+          useDefaultAllowList: true
+          includeMetrics:
+            - node_sockstat_sockets_used
+      windows-exporter:
+        enabled: false
+        deploy: false
+      opencost:
+        enabled: false
+      kubelet:
         enabled: true
-        units: []
-        extraStageBlocks: |-
-          stage.truncate {
-            rule {
-              source_type = "line"
-              limit = "256KiB"
-              suffix = " [truncated]"
-            }
-          }
-      extraConfig: |
-        local.file_match "worker_nodes_logs" {
-          path_targets = [{
-            __address__ = "localhost",
-            __path__    = "/var/log/**",
-             __path_exclude__ = "/var/log/{pods/**,containers/**,journal/**,README,chrony/statistics.log}",
-            instance = env("HOSTNAME"),
-            job         = "integrations/kubernetes/worker-node",
-          }]
-        }
-
-        loki.source.file "worker_nodes_logs" {
-          targets    = local.file_match.worker_nodes_logs.targets
-          forward_to = [loki.process.worker_nodes_logs.receiver]
-        }
-
-        loki.process "worker_nodes_logs" {
-          stage.label_drop {
-            values = ["filename"]
-          }
-
-          forward_to = [
-            loki.process.size_guard.receiver,
-          ]
-        }
-
-        loki.process "size_guard" {
-          forward_to = [loki.write.logs_service.receiver]
-
-          stage.truncate {
-            rule {
-              source_type = "line"
-              limit = "256KiB"
-              suffix = " [truncated]"
-            }
-          }
-        }
-
-    alloy:
+        metricsTuning:
+          useDefaultAllowList: true
+          includeMetrics:
+            - storage_operation_duration_seconds_bucket
+            - rest_client_request_duration_seconds_bucket
+            - process_resident_memory_bytes
+            - process_cpu_seconds_total
+            - go_goroutines
+            - kubelet_runtime_operations_duration_seconds_bucket
+      cadvisor:
+        metricsTuning:
+          useDefaultAllowList: true
+      apiServer:
+        enabled: false
+    alloy-metrics:
+      fullnameOverride: grafana-k8s-monitoring-alloy
       alloy:
         clustering:
           enabled: true
@@ -146,46 +185,62 @@ spec:
         replicas: ${flux_grafana_agent_replicas}
         priorityClassName: cluster-observability
         tolerations:
-        - key: observability.dfds
-          operator: Exists
-          effect: NoSchedule
+          - key: observability.dfds
+            operator: Exists
+            effect: NoSchedule
         affinity:
           nodeAffinity:
             preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 1
-              preference:
-                matchExpressions:
-                - key: dedicated
-                  operator: In
-                  values:
-                  - observability
+              - weight: 1
+                preference:
+                  matchExpressions:
+                    - key: dedicated
+                      operator: In
+                      values:
+                        - observability
         volumeClaimTemplates:
           - metadata:
               name: agent-wal
             spec:
-              accessModes: [ "ReadWriteOnce" ]
+              accessModes:
+                - ReadWriteOnce
               storageClassName: csi-gp3
               resources:
                 requests:
                   storage: ${flux_grafana_agent_storage_size}
-
-    alloy-events:
+      enabled: true
+    clusterEvents:
+      enabled: true
+    alloy-singleton:
       controller:
         priorityClassName: cluster-observability
         tolerations:
-        - key: observability.dfds
-          operator: Exists
-          effect: NoSchedule
+          - key: observability.dfds
+            operator: Exists
+            effect: NoSchedule
         affinity:
           nodeAffinity:
             preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 1
-              preference:
-                matchExpressions:
-                - key: dedicated
-                  operator: In
-                  values:
-                  - observability
+              - weight: 1
+                preference:
+                  matchExpressions:
+                    - key: dedicated
+                      operator: In
+                      values:
+                        - observability
+      enabled: true
+    nodeLogs:
+      enabled: true
+      journal:
+        units: []
+      extraLogProcessingStages: |-
+        stage.truncate {
+          rule {
+            source_type = "line"
+            limit = "256KiB"
+            suffix = " [truncated]"
+          }
+        }
     alloy-logs:
       alloy:
         resources:
@@ -211,111 +266,82 @@ spec:
           type: RollingUpdate
           rollingUpdate:
             maxUnavailable: 25%
-    metrics:
       enabled: true
-      scrapeInterval: 120s
-      autoDiscover:
-        enabled: false
-      cost:
-        enabled: false
-      node-exporter:
-        enabled: true
-        metricsTuning:
-          useDefaultAllowList: true
-          includeMetrics:
-            - node_sockstat_sockets_used
+      extraConfig: |
+        local.file_match "worker_nodes_logs" {
+          path_targets = [{
+            __address__ = "localhost",
+            __path__    = "/var/log/**",
+              __path_exclude__ = "/var/log/{pods/**,containers/**,journal/**,README,chrony/statistics.log}",
+            instance = env("HOSTNAME"),
+            job         = "integrations/kubernetes/worker-node",
+          }]
+        }
+
+        loki.source.file "worker_nodes_logs" {
+          targets    = local.file_match.worker_nodes_logs.targets
+          forward_to = [loki.process.worker_nodes_logs.receiver]
+        }
+
+        loki.process "worker_nodes_logs" {
+          stage.label_drop {
+            values = ["filename"]
+          }
+
+          forward_to = [
+            loki.process.size_guard.receiver,
+          ]
+        }
+
+        loki.process "size_guard" {
+          forward_to = [loki.write.logsservice.receiver]
+
+          stage.truncate {
+            rule {
+              source_type = "line"
+              limit = "256KiB"
+              suffix = " [truncated]"
+            }
+          }
+        }
+    podLogs:
+      enabled: true
+      extraDiscoveryRules: |-
+        rule {
+          action        = "replace"
+          source_labels = ["__meta_kubernetes_pod_name"]
+          regex         = "velero-.+-cluster-backup-offsite-.*"
+          target_label  = "job"
+          replacement   = "velero/velero-cluster-backup-offsite"
+        }
+      extraLogProcessingStages: |-
+        stage.truncate {
+          rule {
+            source_type = "line"
+            limit = "256KiB"
+            suffix = " [truncated]"
+          }
+        }
+    prometheusOperatorObjects:
+      enabled: true
       serviceMonitors:
         enabled: true
-        selector:
-          |- # Generic ServiceMonitor selector to include everything except old Prometheus releases labels
-          match_expression {
-            key = "release"
-            operator = "NotIn"
-            values = ["monitoring"]
-          }
-      kube-state-metrics:
-        metricsTuning:
-          useDefaultAllowList: true
-          excludeMetrics:
-            - kube_replicaset_status_ready_replicas
-            - kube_replicaset_created
-            - kube_replicaset_metadata_generation
-            - kube_replicaset_spec_replicas
-            - kube_replicaset_status_fully_labeled_replicas
-            - kube_replicaset_status_observed_generation
-            - kube_replicaset_status_replicas
-            - kube_pod_start_time
-          includeMetrics:
-            - kube_deployment_status_replicas_unavailable
-            - kube_pod_deletion_timestamp
-        extraMetricRelabelingRules: |-
-          rule {
-            regex = "uid"
-            action = "drop"
-          }
-      cadvisor:
-        metricsTuning:
-          useDefaultAllowList: true
-      apiserver:
-        enabled: false
-      kubelet:
-        enabled: true
-        metricsTuning:
-          useDefaultAllowList: true
-          includeMetrics:
-            - storage_operation_duration_seconds_bucket
-            - rest_client_request_duration_seconds_bucket
-            - process_resident_memory_bytes
-            - process_cpu_seconds_total
-            - go_goroutines
-            - kubelet_runtime_operations_duration_seconds_bucket
-      kube-controller-manager:
-    kube-state-metrics:
-      enabled: true
-      customLabels:
-        jobLabel: kube-state-metrics
-      resources:
-        requests:
-          cpu: 20m
-          memory: 1Gi
-        limits:
-          memory: 1Gi
-      priorityClassName: cluster-observability
-      rbac:
-        create: true
-        extraRules:
-          - apiGroups: ["traefik.io"]
-            resources: ["ingressroutes", "middlewares", "tlsoptions"]
-            verbs: ["list", "watch"]
-      tolerations:
-      - key: observability.dfds
-        operator: Exists
-        effect: NoSchedule
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 1
-            preference:
-              matchExpressions:
-              - key: dedicated
-                operator: In
-                values:
-                - observability
-    prometheus-node-exporter:
-      enabled: true
-      podLabels:
-        jobLabel: node-exporter # Used for to set the label on the service for the ServiceMonitor
-      resources:
-        requests:
-          cpu: 20m
-          memory: 256Mi
-        limits:
-          memory: 256Mi
-      priorityClassName: node-observability
-      updateStrategy:
-        type: RollingUpdate
-        rollingUpdate:
-          maxUnavailable: 25%
-
-    prometheus-operator-crds:
-      enabled: false
+        labelExpressions:
+          - key: release
+            operator: NotIn
+            values:
+              - monitoring
+    integrations:
+      alloy:
+        instances:
+          - name: alloy
+            labelSelectors:
+              app.kubernetes.io/name:
+                - alloy-metrics
+                - alloy-singleton
+                - alloy-logs
+            metrics:
+              tuning:
+                useDefaultAllowList: false
+                includeMetrics:
+                  - alloy_build_info
