@@ -1,5 +1,5 @@
 ---
-# Source: k8s-monitoring/charts/clusterMetrics/charts/kube-state-metrics/templates/deployment.yaml
+# Source: k8s-monitoring/charts/telemetryServices/charts/kube-state-metrics/templates/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,11 +25,11 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/component: metrics
-        app.kubernetes.io/part-of: kube-state-metrics
-        app.kubernetes.io/name: kube-state-metrics
         app.kubernetes.io/instance: grafana-k8s-monitoring
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kube-state-metrics
+        app.kubernetes.io/part-of: kube-state-metrics
         jobLabel: kube-state-metrics
         release: grafana-k8s-monitoring
       annotations:
@@ -45,7 +45,6 @@ spec:
         runAsUser: 65534
         seccompProfile:
           type: RuntimeDefault
-      priorityClassName: cluster-observability
       dnsPolicy: ClusterFirst
       containers:
         - name: kube-state-metrics
@@ -92,16 +91,6 @@ spec:
               drop:
                 - ALL
             readOnlyRootFilesystem: true
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - preference:
-                matchExpressions:
-                  - key: dedicated
-                    operator: In
-                    values:
-                      - observability
-              weight: 1
       nodeSelector:
         kubernetes.io/os: linux
       tolerations:

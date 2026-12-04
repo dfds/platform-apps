@@ -12,14 +12,22 @@ chart := $(shell yq '.spec.chart.spec.chart' $(release))
 values := yq '.spec.values' $(release)
 url := $(shell yq '.spec.url' $(source))
 
+# Prometheus Operator CRDs (no longer bundled with the k8s-monitoring chart)
+prometheus_crds_repo := https://prometheus-community.github.io/helm-charts
+prometheus_crds_chart := prometheus-operator-crds
+# renovate: datasource=helm depName=prometheus-operator-crds registryUrl=https://prometheus-community.github.io/helm-charts
+prometheus_crds_version := 33.0.2
+
 # Run all tasks
 all: crds.yaml manifests
 
-# Generate CRDs with helm
+# Generate CRDs with helm (chart CRDs + Prometheus Operator CRDs)
 crds.yaml: $(release) $(source)
 	helm show crds $(chart) --repo $(url) --version $(version) > $@
 	echo "---" >> $@
-	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))") --set prometheusOperatorObjects.crds.deploy=true | yq 'select(.kind == "CustomResourceDefinition")' >> $@
+	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))") | yq 'select(.kind == "CustomResourceDefinition")' >> $@
+	echo "---" >> $@
+	helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_repo) --version $(prometheus_crds_version) --namespace $(namespace) | yq 'select(.kind == "CustomResourceDefinition")' >> $@
 
 # Render template with helm (filtering away noisy annotations when diffing)
 manifests: $(release) $(source)

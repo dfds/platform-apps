@@ -30,16 +30,15 @@ spec:
       serviceAccountName: grafana-k8s-monitoring-add-finalizer
       containers:
         - name: add-finalizers
-          image: "ghcr.io/grafana/helm-chart-toolbox-kubectl:0.1.2"
+          image: "registry.k8s.io/kubectl:v1.34.9"
           imagePullPolicy: IfNotPresent
           command:
-            - /bin/bash
-            - -ce
-            - |
-              kubectl patch \
-                --namespace=grafana \
-                --patch='{"metadata":{"finalizers":["k8s.grafana.com/finalizer"]}}' \
-                deployment/grafana-k8s-monitoring-alloy-operator
+            - kubectl
+          args:
+            - patch
+            - --namespace=grafana
+            - --patch={"metadata":{"finalizers":["k8s.grafana.com/finalizer"]}}
+            - deployment/grafana-k8s-monitoring-alloy-operator
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
