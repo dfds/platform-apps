@@ -14,7 +14,7 @@ spec:
         kind: HelmRepository
         name: stakater
         namespace: reloader
-  interval: 1m
+  interval: 10m
   values:
     reloader:
       watchGlobally: true
