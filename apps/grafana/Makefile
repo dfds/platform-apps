@@ -23,17 +23,27 @@ all: crds.yaml manifests
 
 # Generate CRDs with helm (chart CRDs + Prometheus Operator CRDs)
 crds.yaml: $(release) $(source)
-	helm show crds $(chart) --repo $(url) --version $(version) > $@
-
-	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))") | yq 'select(.kind == "CustomResourceDefinition")' >> $@
-
-	helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_repo) --version $(prometheus_crds_version) --namespace $(namespace) | yq 'select(.kind == "CustomResourceDefinition")' >> $@
+	{ \
+		helm show crds $(chart) --repo $(url) --version $(version); \
+		echo "---"; \
+		helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))"); \
+		echo "---"; \
+		helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_repo) --version $(prometheus_crds_version) --namespace $(namespace) \
+			--set crds.alertmanagerconfigs.enabled=false \
+			--set crds.alertmanagers.enabled=false \
+			--set crds.prometheusagents.enabled=false \
+			--set crds.prometheuses.enabled=false \
+			--set crds.prometheusrules.enabled=false \
+			--set crds.scrapeconfigs.enabled=false \
+			--set crds.thanosrulers.enabled=false; \
+	} | yq 'select(.kind == "CustomResourceDefinition") | ... comments = ""' > $@
 
 # Render template with helm (filtering away noisy annotations when diffing)
+# Trailing whitespace and blank lines are stripped because their amount differs between helm versions, which flips yq between literal (|) and quoted string output
 manifests: $(release) $(source)
 	mkdir -p manifests
 	rm -rf manifests/*
-	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) --skip-crds -f <(echo "$$($(values))") | grep -vE "helm.sh/chart|app.kubernetes.io/version" | yq 'select(. != null)' | yq -s '"manifests/" + .kind + "-" + .metadata.name'
+	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) --skip-crds -f <(echo "$$($(values))") | grep -vE "helm.sh/chart|app.kubernetes.io/version" | sed -E -e 's/[[:space:]]+$$//' -e '/^$$/d' | yq 'select(. != null)' | yq -s '"manifests/" + .kind + "-" + .metadata.name'
 	rm -rf manifests/CustomResourceDefinition-*
 
 .PHONY: all manifests crds.yaml

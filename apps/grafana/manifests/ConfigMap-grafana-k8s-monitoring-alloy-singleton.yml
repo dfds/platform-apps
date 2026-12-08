@@ -12,22 +12,18 @@ data:
       argument "logs_destinations" {
         comment = "Must be a list of log destinations where collected logs should be forwarded to"
       }
-
       loki.source.kubernetes_events "cluster_events" {
         job_name   = "integrations/kubernetes/eventhandler"
         log_format = "logfmt"
         forward_to = [loki.process.cluster_events.receiver]
       } // loki.source.kubernetes_events "cluster_events"
-
       loki.process "cluster_events" {
-
         // add a static source label to the logs so they can be differentiated / restricted if necessary
         stage.static_labels {
           values = {
             "source" = "kubernetes-events",
           }
         }
-
         // extract some of the fields from the log line, these could be used as labels, structured metadata, etc.
         stage.logfmt {
           mapping = {
@@ -48,22 +44,18 @@ data:
             "reason" = "reason",
           }
         }
-
         // if kind=Node, set the node label by copying the name field
         stage.match {
           selector = "{kind=\"Node\"}"
-
           stage.labels {
             values = {
               "node" = "name",
             }
           }
         }
-
         // set the level extracted key value as a normalized log level
         stage.match {
           selector = "{level=\"Normal\"}"
-
           stage.static_labels {
             values = {
               level = "Info",
@@ -76,12 +68,10 @@ data:
             "node" = "node",
           }
         }
-
         // Drop pipeline-only labels that are not needed in the final output.
         stage.label_drop {
           values = ["kind"]
         }
-
         forward_to = argument.logs_destinations.value
       } // loki.process "cluster_events"
     } // declare "cluster_events"
@@ -97,7 +87,6 @@ data:
         directory = "/etc/release-info"
       }
     } // prometheus.exporter.unix "kubernetes_monitoring_telemetry"
-
     discovery.relabel "kubernetes_monitoring_telemetry" {
       targets = prometheus.exporter.unix.kubernetes_monitoring_telemetry.targets
       rule {
@@ -111,7 +100,6 @@ data:
         replacement = "integrations/kubernetes/kubernetes_monitoring_telemetry"
       }
     } // discovery.relabel "kubernetes_monitoring_telemetry"
-
     prometheus.scrape "kubernetes_monitoring_telemetry" {
       job_name   = "integrations/kubernetes/kubernetes_monitoring_telemetry"
       targets    = discovery.relabel.kubernetes_monitoring_telemetry.output
@@ -121,7 +109,6 @@ data:
       }
       forward_to = [prometheus.relabel.kubernetes_monitoring_telemetry.receiver]
     } // prometheus.scrape "kubernetes_monitoring_telemetry"
-
     prometheus.relabel "kubernetes_monitoring_telemetry" {
       rule {
         source_labels = ["__name__"]
@@ -132,16 +119,10 @@ data:
         prometheus.remote_write.metricsservice.receiver,
       ]
     } // prometheus.relabel "kubernetes_monitoring_telemetry"
-
-
-
-
-
     // Destination: logsService (loki)
     otelcol.exporter.loki "logsservice" {
       forward_to = [loki.write.logsservice.receiver]
     } // otelcol.exporter.loki "logsservice"
-
     loki.write "logsservice" {
       endpoint {
         url = convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
@@ -166,13 +147,10 @@ data:
         "k8s_cluster_name" = "${flux_cluster_name}",
       }
     } // loki.write "logsservice"
-
     remote.kubernetes.secret "logsservice" {
       name      = "alloy-secret"
       namespace = "grafana"
     } // remote.kubernetes.secret "logsservice"
-
-
     // Destination: metricsService (prometheus)
     otelcol.exporter.prometheus "metricsservice" {
       add_metric_suffixes = true
@@ -180,7 +158,6 @@ data:
       keep_identifying_resource_attributes = true
       forward_to = [prometheus.remote_write.metricsservice.receiver]
     } // otelcol.exporter.prometheus "metricsservice"
-
     prometheus.remote_write "metricsservice" {
       endpoint {
         url = convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_hostname"]) + "/api/prom/push"
@@ -198,7 +175,6 @@ data:
           key_pem = remote.kubernetes.secret.metricsservice.data["key"]
         }
         send_native_histograms = false
-
         queue_config {
           capacity = 10000
           min_shards = 1
@@ -211,7 +187,6 @@ data:
           sample_age_limit = "0s"
         }
       }
-
       wal {
         truncate_frequency = "2h"
         min_keepalive_time = "5m"
@@ -222,7 +197,6 @@ data:
         "k8s_cluster_name" = "${flux_cluster_name}",
       }
     } // prometheus.remote_write "metricsservice"
-
     remote.kubernetes.secret "metricsservice" {
       name      = "alloy-secret"
       namespace = "grafana"
