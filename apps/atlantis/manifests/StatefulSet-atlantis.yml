@@ -257,11 +257,6 @@ spec:
                 secretKeyRef:
                   name: atlantis-environment
                   key: DS_SSU_VM_USERNAME
-            - name: DS_SSU_VM_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: atlantis-environment
-                  key: DS_SSU_VM_USERNAME
             - name: STAGING_TF_VAR_slack_webhook_url
               valueFrom:
                 secretKeyRef:
@@ -376,8 +371,6 @@ spec:
               value: "true"
             - name: ATLANTIS_DISABLE_APPLY_ALL
               value: "true"
-            - name: ATLANTIS_DEFAULT_TF_DISTRIBUTION
-              value: terraform
             - name: ATLANTIS_LOG_LEVEL
               value: "info"
             - name: ATLANTIS_DATA_DIR
