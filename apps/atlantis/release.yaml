@@ -24,6 +24,7 @@ spec:
     remediation:
       retries: 3
   values:
+    defaultTFDistribution: opentofu
     basicAuthSecretName: atlantis-basic-auth
     loadEnvFromSecrets:
       - atlantis-github-auth
@@ -31,7 +32,7 @@ spec:
     disableApplyAll: true
     environment:
       TG_LOG_FORMAT: bare
-      ATLANTIS_DEFAULT_TF_DISTRIBUTION: opentofu
+      #ATLANTIS_DEFAULT_TF_DISTRIBUTION: opentofu
     environmentSecrets:
       - name: PRODUCTION_AWS_ACCESS_KEY_ID
         secretKeyRef:
@@ -180,10 +181,6 @@ spec:
       - name: DS_SSU_VM_ENDPOINT
         secretKeyRef:
           key: DS_SSU_VM_ENDPOINT
-          name: atlantis-environment
-      - name: DS_SSU_VM_USERNAME
-        secretKeyRef:
-          key: DS_SSU_VM_USERNAME
           name: atlantis-environment
       - name: DS_SSU_VM_USERNAME
         secretKeyRef:
