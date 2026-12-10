@@ -60,8 +60,6 @@ spec:
       limits:
         memory: 512Mi
     controller:
-      annotations: 
-        reloader.stakater.com/auto: "true"
       daemonset:
         updateStrategy:
           rollingUpdate:
