@@ -30,7 +30,7 @@ spec:
       serviceAccountName: grafana-k8s-monitoring-add-finalizer
       containers:
         - name: add-finalizers
-          image: "registry.k8s.io/kubectl:v1.34.9"
+          image: "registry.k8s.io/kubectl:v1.34.13"
           imagePullPolicy: IfNotPresent
           command:
             - kubectl
