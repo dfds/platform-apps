@@ -1,0 +1,32 @@
+# Mitigation for CVE-2026-126533 (https://access.redhat.com/security/cve/cve-2026-126533)
+# Denies proxy subresource requests from the garbage collector identities to prevent token forwarding.
+# Remove once kube-controller-manager is upgraded to a fixed version.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deny-garbage-collector-proxy
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CONNECT"]
+        resources: ["pods/proxy", "services/proxy", "nodes/proxy"]
+  matchConditions:
+    - name: garbage-collector
+      expression: >-
+        request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector' ||
+        request.userInfo.username == 'system:kube-controller-manager'
+  validations:
+    - expression: "false"
+      message: "the garbage collector does not use proxy subresources"
+
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deny-garbage-collector-proxy
+spec:
+  policyName: deny-garbage-collector-proxy
+  validationActions: ["Deny"]
