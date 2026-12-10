@@ -36,11 +36,14 @@ crds.yaml: $(release) $(source)
 			--set crds.thanosrulers.enabled=false; \
 	} | yq 'select(.kind == "CustomResourceDefinition")' > $@
 
-# Render template with helm (filtering away noisy annotations when diffing)
+# Render template with helm
 # Trailing whitespace and blank lines are stripped because their amount differs between helm versions, which flips yq between literal (|) and quoted string output
 manifests: $(release) $(source)
 	mkdir -p manifests
 	rm -rf manifests/*
-	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) --skip-crds -f <(echo "$$($(values))") | grep -vE "helm.sh/chart|app.kubernetes.io/version" | sed -E -e 's/[[:space:]]+$$//' -e '/^$$/d' | yq 'select(. != null)' | yq -s '"manifests/" + .kind + "-" + .metadata.name'
+	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) --skip-crds -f <(echo "$$($(values))") | grep -vE "helm.sh/chart|app.kubernetes.io/version" | yq -s '"manifests/" + .kind + "-" + .metadata.name'
+	for f in manifests/ConfigMap-*.yml; do \
+		yq -i '(.data[] | select(tag == "!!str" and test("\n"))) |= (sub("(?m)[ \t]+$$", "") | sub("\n{2,}", "\n")) | (.data[] | select(tag == "!!str" and test("\n"))) style="literal"' $$f; \
+	done
 
 .PHONY: all manifests crds.yaml
