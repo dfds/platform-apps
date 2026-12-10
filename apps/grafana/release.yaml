@@ -261,9 +261,9 @@ spec:
         resources:
           requests:
             cpu: 20m
-            memory: 1Gi
+            memory: 512Mi
           limits:
-            memory: 1Gi
+            memory: 512Mi
         rbac:
           create: true
           extraRules:
@@ -291,9 +291,9 @@ spec:
         resources:
           requests:
             cpu: 20m
-            memory: 256Mi
+            memory: 128Mi
           limits:
-            memory: 256Mi
+            memory: 128Mi
     hostMetrics:
       linuxHosts:
         enabled: true
