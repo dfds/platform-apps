@@ -765,9 +765,6 @@ data:
         prometheus.remote_write.metricsservice.receiver,
       ]
     }
-    logging {
-      level = "error"
-    }
     // Destination: metricsService (prometheus)
     otelcol.exporter.prometheus "metricsservice" {
       add_metric_suffixes = true

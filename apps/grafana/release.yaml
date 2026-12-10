@@ -66,10 +66,6 @@ spec:
           - clustered
           - statefulset
         fullnameOverride: grafana-k8s-monitoring-alloy
-        extraConfig: |
-          logging {
-            level = "error"
-          }
         alloy:
           clustering:
             enabled: true
@@ -140,10 +136,6 @@ spec:
             rollingUpdate:
               maxUnavailable: 25%
         extraConfig: |
-          logging {
-            level = "error"
-          }
-
           local.file_match "worker_nodes_logs" {
             path_targets = [{
               __address__ = "localhost",
@@ -183,10 +175,6 @@ spec:
       alloy-singleton:
         presets:
           - singleton
-        extraConfig: |
-          logging {
-            level = "error"
-          }
         controller:
           priorityClassName: cluster-observability
           tolerations:

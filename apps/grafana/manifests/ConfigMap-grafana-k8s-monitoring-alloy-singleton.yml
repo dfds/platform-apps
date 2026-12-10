@@ -119,9 +119,6 @@ data:
         prometheus.remote_write.metricsservice.receiver,
       ]
     } // prometheus.relabel "kubernetes_monitoring_telemetry"
-    logging {
-      level = "error"
-    }
     // Destination: logsService (loki)
     otelcol.exporter.loki "logsservice" {
       forward_to = [loki.write.logsservice.receiver]

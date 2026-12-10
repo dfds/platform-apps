@@ -377,9 +377,6 @@ data:
         loki.write.logsservice.receiver,
       ]
     }
-    logging {
-      level = "error"
-    }
     local.file_match "worker_nodes_logs" {
       path_targets = [{
         __address__ = "localhost",
