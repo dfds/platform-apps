@@ -155,7 +155,7 @@ spec:
             // The initial labels (incl. filename) are available in the extracted map
             stage.template {
               source   = "output"
-              template = "{{ .Entry }} filename={{ .filename }}"
+              template = "{{ "{{" }} .Entry {{ "}}" }} filename={{ "{{" }} .filename {{ "}}" }}"
             }
 
             stage.output {

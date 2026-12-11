@@ -394,7 +394,7 @@ data:
       // The initial labels (incl. filename) are available in the extracted map
       stage.template {
         source   = "output"
-        template = " filename="
+        template = "{{ .Entry }} filename={{ .filename }}"
       }
       stage.output {
         source = "output"
