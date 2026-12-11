@@ -6,7 +6,7 @@ metadata:
   name: velero
   namespace: velero
   annotations:
-    secret.reloader.stakater.com/auto: "true"
+    secret.reloader.stakater.com/reload: velero-credentials
   labels:
     app.kubernetes.io/name: velero
     app.kubernetes.io/instance: velero

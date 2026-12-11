@@ -22,7 +22,7 @@ spec:
     crds: CreateReplace
   values:
     annotations:
-      secret.reloader.stakater.com/auto: "true"
+      secret.reloader.stakater.com/reload: "velero-credentials"
     cleanUpCRDs: true
     configuration:
       backupStorageLocation:
