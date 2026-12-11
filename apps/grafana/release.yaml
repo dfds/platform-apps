@@ -140,7 +140,7 @@ spec:
             path_targets = [{
               __address__ = "localhost",
               __path__    = "/var/log/**",
-                __path_exclude__ = "/var/log/{pods/**,containers/**,journal/**,chrony/**,README,**/*.gz}",
+                __path_exclude__ = "/var/log/{pods/**,containers/**,journal/**,README,**/*.gz}",
               instance = env("HOSTNAME"),
               job         = "integrations/kubernetes/worker-node",
             }]
