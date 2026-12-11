@@ -5,6 +5,8 @@ kind: Deployment
 metadata:
   name: velero
   namespace: velero
+  annotations:
+    secret.reloader.stakater.com/auto: "true"
   labels:
     app.kubernetes.io/name: velero
     app.kubernetes.io/instance: velero

@@ -21,6 +21,8 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    annotations:
+      secret.reloader.stakater.com/auto: "true"
     cleanUpCRDs: true
     configuration:
       backupStorageLocation:
