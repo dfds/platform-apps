@@ -152,10 +152,12 @@ spec:
           }
 
           loki.process "worker_nodes_logs" {
-            // The initial labels (incl. filename) are available in the extracted map
+            // The initial labels (incl. filename) are available in the extracted map.
+            // JSON lines get a leading "source_filename" field (so it survives truncation), other lines are left unchanged.
+            // The backtick string stops Helm from evaluating the Alloy template.
             stage.template {
               source   = "output"
-              template = "{{ "{{" }} .Entry {{ "}}" }} filename={{ "{{" }} .filename {{ "}}" }}"
+              template = {{ `"{{ $l := trim .Entry }}{{ if and .filename (hasPrefix \"{\" $l) (hasSuffix \"}\" $l) (ne $l \"{}\") }}{\"source_filename\":\"{{ .filename }}\",{{ trimPrefix \"{\" $l }}{{ else }}{{ .Entry }}{{ end }}"` }}
             }
 
             stage.output {
