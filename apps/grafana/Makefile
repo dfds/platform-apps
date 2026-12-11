@@ -12,29 +12,16 @@ chart := $(shell yq '.spec.chart.spec.chart' $(release))
 values := yq '.spec.values' $(release)
 url := $(shell yq '.spec.url' $(source))
 
-# Prometheus Operator CRDs (no longer bundled with the k8s-monitoring chart)
-prometheus_crds_repo := https://prometheus-community.github.io/helm-charts
-prometheus_crds_chart := prometheus-operator-crds
-# renovate: datasource=helm depName=prometheus-operator-crds registryUrl=https://prometheus-community.github.io/helm-charts
-prometheus_crds_version := 33.0.2
-
 # Run all tasks
-all: crds.yaml manifests
+all: crds.yaml prometheus_crds manifests
 
-# Generate CRDs with helm (chart CRDs + Prometheus Operator CRDs)
+# Generate CRDs with helm
 crds.yaml: $(release) $(source)
-	{ \
-		helm show crds $(chart) --repo $(url) --version $(version); \
-		echo "---"; \
-		helm template $(prometheus_crds_chart) $(prometheus_crds_chart) --repo $(prometheus_crds_repo) --version $(prometheus_crds_version) --namespace $(namespace) \
-			--set crds.alertmanagerconfigs.enabled=false \
-			--set crds.alertmanagers.enabled=false \
-			--set crds.prometheusagents.enabled=false \
-			--set crds.prometheuses.enabled=false \
-			--set crds.prometheusrules.enabled=false \
-			--set crds.scrapeconfigs.enabled=false \
-			--set crds.thanosrulers.enabled=false; \
-	} | yq 'select(.kind == "CustomResourceDefinition")' > $@
+	helm show crds $(chart) --repo $(url) --version $(version) | yq 'select(.kind == "CustomResourceDefinition")' > $@
+
+# Prometheus Operator CRDs have their own release, source and Makefile
+prometheus_crds:
+	$(MAKE) -C prometheus_crds
 
 # Render template with helm
 # Trailing whitespace and blank lines are stripped because their amount differs between helm versions, which flips yq between literal (|) and quoted string output
@@ -46,4 +33,4 @@ manifests: $(release) $(source)
 		yq -i '(.data[] | select(tag == "!!str" and test("\n"))) |= (sub("(?m)[ \t]+$$", "") | sub("\n{2,}", "\n")) | (.data[] | select(tag == "!!str" and test("\n"))) style="literal"' $$f; \
 	done
 
-.PHONY: all manifests crds.yaml
+.PHONY: all manifests crds.yaml prometheus_crds
