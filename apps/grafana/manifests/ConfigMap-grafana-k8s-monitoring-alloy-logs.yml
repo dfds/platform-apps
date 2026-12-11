@@ -391,6 +391,17 @@ data:
       forward_to = [loki.process.worker_nodes_logs.receiver]
     }
     loki.process "worker_nodes_logs" {
+      // The initial labels (incl. filename) are available in the extracted map
+      stage.template {
+        source   = "output"
+        template = " filename="
+      }
+      stage.output {
+        source = "output"
+      }
+      stage.label_drop {
+        values = ["filename"]
+      }
       forward_to = [
         loki.process.size_guard.receiver,
       ]
