@@ -42,6 +42,13 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s+- alias:\\s*\"al2023@(?<currentValue>v[0-9]+)\""
       ]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps\\/.*\\/release\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s+[^\\s#]+:\\s*(?<currentValue>v?[^\\s\\n]+)"
+      ]
     }
   ]
 }
