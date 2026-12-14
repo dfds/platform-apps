@@ -28,3 +28,6 @@ spec:
   values:
     connect:
       priorityClassName: "cluster-infrastructure"
+      api:
+        httpPort: 8080 # impacts Kyverno policy for ESO provider validation apps/kyverno/policies/security/restrict-secretstore-providers.yaml
+      applicationName: onepassword-connect # impacts Kyverno policy for ESO provider validation apps/kyverno/policies/security/restrict-secretstore-providers.yaml
