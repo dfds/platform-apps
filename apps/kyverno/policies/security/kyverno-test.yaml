@@ -1,0 +1,59 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: security
+policies:
+- restrict-secretstore-providers.yaml
+resources:
+- tests/
+results:
+- policy: restrict-secretstore-providers
+  resources:
+  - default/aws
+  kind: SecretStore
+  result: pass
+- policy: restrict-secretstore-providers
+  resources:
+  - default/onepassword
+  kind: SecretStore
+  result: pass
+- policy: restrict-secretstore-providers
+  resources:
+  - default/vault
+  kind: SecretStore
+  result: fail
+- policy: restrict-secretstore-providers
+  resources:
+  - default/onepassword-sdk
+  kind: SecretStore
+  result: fail
+- policy: restrict-secretstore-providers
+  resources:
+  - default/aws-and-vault
+  kind: SecretStore
+  result: fail
+- policy: restrict-secretstore-providers
+  resources:
+  - cluster-aws
+  kind: ClusterSecretStore
+  result: pass
+- policy: restrict-secretstore-providers
+  resources:
+  - cluster-gcpsm
+  kind: ClusterSecretStore
+  result: fail
+- policy: restrict-secretstore-providers
+  resources:
+  - default/akeyless
+  kind: SecretStore
+  result: fail
+- policy: restrict-secretstore-providers
+  resources:
+  - default/onepassword-wrong-host
+  kind: SecretStore
+  result: fail
+- policy: restrict-secretstore-providers
+  resources:
+  - default/aws-secrets-manager
+  kind: SecretStore
+  result: pass
