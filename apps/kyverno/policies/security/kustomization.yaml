@@ -4,3 +4,5 @@ resources:
   - restrict-ownerreference-names.yaml
   - deny-garbage-collector-proxy.yaml
   - restrict-secretstore-providers.yaml
+  - deny-vaultdynamicsecret.yaml
+  - deny-clustergenerator-vaultdynamicsecret.yaml

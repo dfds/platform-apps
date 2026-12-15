@@ -4,6 +4,8 @@ metadata:
   name: security
 policies:
 - restrict-secretstore-providers.yaml
+- deny-vaultdynamicsecret.yaml
+- deny-clustergenerator-vaultdynamicsecret.yaml
 resources:
 - tests/
 results:
@@ -57,3 +59,13 @@ results:
   - default/aws-secrets-manager
   kind: SecretStore
   result: pass
+- policy: deny-vaultdynamicsecret
+  resources:
+  - default/vault-dynamic-db
+  kind: VaultDynamicSecret
+  result: fail
+- policy: deny-clustergenerator-vaultdynamicsecret
+  resources:
+  - cluster-vault-dynamic-db
+  kind: ClusterGenerator
+  result: fail
