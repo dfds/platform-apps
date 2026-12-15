@@ -1,0 +1,30 @@
+# Mitigation for CVE-2026-126533 (https://access.redhat.com/security/cve/cve-2026-126533)
+# Remove once kube-controller-manager is upgraded to a fixed version.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: restrict-ownerreference-names
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["*"]
+  validations:
+    - expression: >-
+        !has(object.metadata) || !has(object.metadata.ownerReferences) ||
+        object.metadata.ownerReferences.all(o,
+          !o.name.contains('/') && !o.name.contains('%') &&
+          o.name != '.' && o.name != '..')
+      message: "ownerReferences[].name must be a valid object name (no '/', '%', '.', '..')"
+
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: restrict-ownerreference-names
+spec:
+  policyName: restrict-ownerreference-names
+  validationActions: ["Deny"]

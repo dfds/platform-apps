@@ -1,0 +1,18 @@
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: ClusterGenerator
+metadata:
+  name: cluster-vault-dynamic-db
+spec:
+  kind: VaultDynamicSecret
+  generator:
+    vaultDynamicSecretSpec:
+      path: database/creds/readonly
+      provider:
+        server: https://vault.example.com
+        path: database
+        version: v2
+        auth:
+          tokenSecretRef:
+            name: vault-token
+            key: token

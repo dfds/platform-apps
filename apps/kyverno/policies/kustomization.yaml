@@ -7,3 +7,4 @@ resources:
   - hard-requirement
   - operational
   - restricted
+  - security

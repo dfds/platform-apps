@@ -19,7 +19,7 @@ all: crds.yaml manifests
 crds.yaml: $(release) $(source)
 	helm show crds $(chart) --repo $(url) --version $(version) > $@
 	echo "---" >> $@
-	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))") --set prometheus-operator-crds.enabled=true | yq 'select(.kind == "CustomResourceDefinition")' >> $@
+	helm template $(name) $(chart) --repo $(url) --version $(version) --namespace $(namespace) -f <(echo "$$($(values))") --set prometheusOperatorObjects.crds.deploy=true | yq 'select(.kind == "CustomResourceDefinition")' >> $@
 
 # Render template with helm (filtering away noisy annotations when diffing)
 manifests: $(release) $(source)

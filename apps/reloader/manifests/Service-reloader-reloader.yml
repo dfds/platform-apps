@@ -1,0 +1,29 @@
+---
+# Source: reloader/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    meta.helm.sh/release-namespace: "reloader"
+    meta.helm.sh/release-name: "reloader"
+  labels:
+    app: reloader-reloader
+    release: "reloader"
+    app.kubernetes.io/name: reloader
+    app.kubernetes.io/instance: "reloader"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    scrape-service-metrics: "true"
+  name: reloader-reloader
+  namespace: reloader
+spec:
+  selector:
+    group: com.stakater.platform
+    provider: stakater
+    version: v1.4.25
+  ports:
+    - port: 9090
+      name: http
+      protocol: TCP
+      targetPort: http
