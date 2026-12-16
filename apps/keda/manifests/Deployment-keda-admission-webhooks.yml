@@ -46,7 +46,7 @@ spec:
             readOnlyRootFilesystem: true
             seccompProfile:
               type: RuntimeDefault
-          image: "ghcr.io/kedacore/keda-admission-webhooks:2.20.2"
+          image: "ghcr.io/kedacore/keda-admission-webhooks:2.21.1"
           command:
             - /keda-admission-webhooks
           args:
