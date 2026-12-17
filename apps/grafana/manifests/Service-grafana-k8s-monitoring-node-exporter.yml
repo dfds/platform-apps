@@ -1,5 +1,5 @@
 ---
-# Source: k8s-monitoring/charts/clusterMetrics/charts/node-exporter/templates/service.yaml
+# Source: k8s-monitoring/charts/telemetryServices/charts/node-exporter/templates/service.yaml
 apiVersion: v1
 kind: Service
 metadata:
@@ -12,8 +12,6 @@ metadata:
     app.kubernetes.io/name: node-exporter
     app.kubernetes.io/instance: grafana-k8s-monitoring
     release: grafana-k8s-monitoring
-  annotations:
-    prometheus.io/scrape: "false"
 spec:
   type: ClusterIP
   ports:
