@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: k8s-monitoring
-      version: 3.8.13
+      version: 4.6.3
       sourceRef:
         kind: HelmRepository
         name: grafana
@@ -19,15 +19,9 @@ spec:
     crds: Skip
   upgrade:
     crds: Skip
-    remediation:
-      retries: 3
   values:
-    cluster:
-      name: ${flux_cluster_name}
-    global:
-      scrapeInterval: 120s
     destinations:
-      - name: metricsService
+      metricsService:
         type: prometheus
         urlFrom: convert.nonsensitive(remote.kubernetes.secret.metricsservice.data["prom_hostname"]) + "/api/prom/push"
         secret:
@@ -38,7 +32,7 @@ spec:
           type: basic
           usernameKey: prom_username
           passwordKey: password
-      - name: logsService
+      logsService:
         type: loki
         urlFrom: convert.nonsensitive(remote.kubernetes.secret.logsservice.data["loki_hostname"]) + "/loki/api/v1/push"
         secret:
@@ -49,7 +43,7 @@ spec:
           type: basic
           usernameKey: loki_username
           passwordKey: password
-      - name: tracesService
+      tracesService:
         type: otlp
         urlFrom: convert.nonsensitive(remote.kubernetes.secret.tracesservice.data["tempo_hostname"])
         metrics:
@@ -66,34 +60,153 @@ spec:
           type: basic
           usernameKey: tempo_username
           passwordKey: password
+    collectors:
+      alloy-metrics:
+        presets:
+          - clustered
+          - statefulset
+        fullnameOverride: grafana-k8s-monitoring-alloy
+        alloy:
+          clustering:
+            enabled: true
+          storagePath: /var/lib/agent
+          mounts:
+            extra:
+              - mountPath: /var/lib/agent
+                name: agent-wal
+          resources:
+            requests:
+              cpu: 200m
+              memory: ${flux_grafana_agent_resource_memory}
+            limits:
+              memory: ${flux_grafana_agent_resource_memory}
+        controller:
+          replicas: ${flux_grafana_agent_replicas}
+          priorityClassName: cluster-observability
+          tolerations:
+            - key: observability.dfds
+              operator: Exists
+              effect: NoSchedule
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 1
+                  preference:
+                    matchExpressions:
+                      - key: dedicated
+                        operator: In
+                        values:
+                          - observability
+          volumeClaimTemplates:
+            - metadata:
+                name: agent-wal
+              spec:
+                accessModes:
+                  - ReadWriteOnce
+                storageClassName: csi-gp3
+                resources:
+                  requests:
+                    storage: ${flux_grafana_agent_storage_size}
+      alloy-logs:
+        presets:
+          - filesystem-log-reader
+          - daemonset
+        alloy:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 512Mi
+          storagePath: /srv/alloy/data
+          mounts:
+            extra:
+              - name: alloy-storage-logs
+                mountPath: /srv/alloy/data
+        controller:
+          priorityClassName: node-observability
+          volumes:
+            extra:
+              - name: alloy-storage-logs
+                hostPath:
+                  path: /srv/alloy/data
+                  type: DirectoryOrCreate
+          updateStrategy:
+            type: RollingUpdate
+            rollingUpdate:
+              maxUnavailable: 25%
+        extraConfig: |
+          local.file_match "worker_nodes_logs" {
+            path_targets = [{
+              __address__ = "localhost",
+              __path__    = "/var/log/**",
+                __path_exclude__ = "/var/log/{pods/**,containers/**,journal/**,README,**/*.gz}",
+              instance = env("HOSTNAME"),
+              job         = "integrations/kubernetes/worker-node",
+            }]
+          }
+
+          loki.source.file "worker_nodes_logs" {
+            targets    = local.file_match.worker_nodes_logs.targets
+            forward_to = [loki.process.worker_nodes_logs.receiver]
+          }
+
+          loki.process "worker_nodes_logs" {
+            // The initial labels (incl. filename) are available in the extracted map.
+            // JSON lines get a leading "source_filename" field (so it survives truncation), other lines are left unchanged.
+            // The backtick string stops Helm from evaluating the Alloy template.
+            stage.template {
+              source   = "output"
+              template = {{ `"{{ $l := trim .Entry }}{{ if and .filename (hasPrefix \"{\" $l) (hasSuffix \"}\" $l) (ne $l \"{}\") }}{\"source_filename\":\"{{ .filename }}\",{{ trimPrefix \"{\" $l }}{{ else }}{{ .Entry }}{{ end }}"` }}
+            }
+
+            stage.output {
+              source = "output"
+            }
+
+            stage.label_drop {
+              values = ["filename"]
+            }
+
+            forward_to = [
+              loki.process.size_guard.receiver,
+            ]
+          }
+
+          loki.process "size_guard" {
+            forward_to = [loki.write.logsservice.receiver]
+
+            stage.truncate {
+              rule {
+                source_type = "line"
+                limit = "256KiB"
+                suffix = " [truncated]"
+              }
+            }
+          }
+      alloy-singleton:
+        presets:
+          - singleton
+        controller:
+          priorityClassName: cluster-observability
+          tolerations:
+            - key: observability.dfds
+              operator: Exists
+              effect: NoSchedule
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 1
+                  preference:
+                    matchExpressions:
+                      - key: dedicated
+                        operator: In
+                        values:
+                          - observability
     clusterMetrics:
       enabled: true
       kube-state-metrics:
-        customLabels:
-          jobLabel: kube-state-metrics
-        resources:
-          requests:
-            cpu: 20m
-            memory: 1Gi
-          limits:
-            memory: 1Gi
         priorityClassName: cluster-observability
-        rbac:
-          create: true
-          extraRules:
-            - apiGroups:
-                - traefik.io
-              resources:
-                - ingressroutes
-                - middlewares
-                - tlsoptions
-              verbs:
-                - list
-                - watch
-        tolerations:
-          - key: observability.dfds
-            operator: Exists
-            effect: NoSchedule
         affinity:
           nodeAffinity:
             preferredDuringSchedulingIgnoredDuringExecution:
@@ -104,7 +217,6 @@ spec:
                       operator: In
                       values:
                         - observability
-        deploy: true
         extraMetricProcessingRules: |-
           rule {
             regex = "uid"
@@ -124,31 +236,6 @@ spec:
           includeMetrics:
             - kube_deployment_status_replicas_unavailable
             - kube_pod_deletion_timestamp
-      node-exporter:
-        podLabels:
-          jobLabel: node-exporter
-        resources:
-          requests:
-            cpu: 20m
-            memory: 256Mi
-          limits:
-            memory: 256Mi
-        priorityClassName: node-observability
-        updateStrategy:
-          type: RollingUpdate
-          rollingUpdate:
-            maxUnavailable: 25%
-        deploy: true
-        enabled: true
-        metricsTuning:
-          useDefaultAllowList: true
-          includeMetrics:
-            - node_sockstat_sockets_used
-      windows-exporter:
-        enabled: false
-        deploy: false
-      opencost:
-        enabled: false
       kubelet:
         enabled: true
         metricsTuning:
@@ -165,70 +252,65 @@ spec:
           useDefaultAllowList: true
       apiServer:
         enabled: false
-    alloy-metrics:
-      fullnameOverride: grafana-k8s-monitoring-alloy
-      alloy:
-        clustering:
-          enabled: true
-        storagePath: /var/lib/agent
-        mounts:
-          extra:
-            - mountPath: /var/lib/agent
-              name: agent-wal
+      collector: alloy-metrics
+    telemetryServices:
+      kube-state-metrics:
+        deploy: true
+        customLabels:
+          jobLabel: kube-state-metrics
         resources:
           requests:
-            cpu: 200m
-            memory: ${flux_grafana_agent_resource_memory}
+            cpu: 20m
+            memory: 512Mi
           limits:
-            memory: ${flux_grafana_agent_resource_memory}
-      controller:
-        replicas: ${flux_grafana_agent_replicas}
-        priorityClassName: cluster-observability
+            memory: 512Mi
+        rbac:
+          create: true
+          extraRules:
+            - apiGroups:
+                - traefik.io
+              resources:
+                - ingressroutes
+                - middlewares
+                - tlsoptions
+              verbs:
+                - list
+                - watch
         tolerations:
           - key: observability.dfds
             operator: Exists
             effect: NoSchedule
-        affinity:
-          nodeAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 1
-                preference:
-                  matchExpressions:
-                    - key: dedicated
-                      operator: In
-                      values:
-                        - observability
-        volumeClaimTemplates:
-          - metadata:
-              name: agent-wal
-            spec:
-              accessModes:
-                - ReadWriteOnce
-              storageClassName: csi-gp3
-              resources:
-                requests:
-                  storage: ${flux_grafana_agent_storage_size}
+      node-exporter:
+        deploy: true
+        podLabels:
+          jobLabel: node-exporter
+        updateStrategy:
+          type: RollingUpdate
+          rollingUpdate:
+            maxUnavailable: 25%
+        resources:
+          requests:
+            cpu: 20m
+            memory: 128Mi
+          limits:
+            memory: 128Mi
+    hostMetrics:
+      linuxHosts:
+        enabled: true
+        priorityClassName: node-observability
+        metricsTuning:
+          useDefaultAllowList: true
+          includeMetrics:
+            - node_sockstat_sockets_used
       enabled: true
+      collector: alloy-metrics
+    cluster:
+      name: ${flux_cluster_name}
+    global:
+      scrapeInterval: 120s
     clusterEvents:
       enabled: true
-    alloy-singleton:
-      controller:
-        priorityClassName: cluster-observability
-        tolerations:
-          - key: observability.dfds
-            operator: Exists
-            effect: NoSchedule
-        affinity:
-          nodeAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 1
-                preference:
-                  matchExpressions:
-                    - key: dedicated
-                      operator: In
-                      values:
-                        - observability
-      enabled: true
+      collector: alloy-singleton
     nodeLogs:
       enabled: true
       journal:
@@ -241,70 +323,8 @@ spec:
             suffix = " [truncated]"
           }
         }
-    alloy-logs:
-      alloy:
-        resources:
-          requests:
-            cpu: 50m
-            memory: 512Mi
-          limits:
-            memory: 512Mi
-        storagePath: /srv/alloy/data
-        mounts:
-          extra:
-            - name: alloy-storage-logs
-              mountPath: /srv/alloy/data
-      controller:
-        priorityClassName: node-observability
-        volumes:
-          extra:
-            - name: alloy-storage-logs
-              hostPath:
-                path: /srv/alloy/data
-                type: DirectoryOrCreate
-        updateStrategy:
-          type: RollingUpdate
-          rollingUpdate:
-            maxUnavailable: 25%
-      enabled: true
-      extraConfig: |
-        local.file_match "worker_nodes_logs" {
-          path_targets = [{
-            __address__ = "localhost",
-            __path__    = "/var/log/**",
-              __path_exclude__ = "/var/log/{pods/**,containers/**,journal/**,README,chrony/statistics.log}",
-            instance = env("HOSTNAME"),
-            job         = "integrations/kubernetes/worker-node",
-          }]
-        }
-
-        loki.source.file "worker_nodes_logs" {
-          targets    = local.file_match.worker_nodes_logs.targets
-          forward_to = [loki.process.worker_nodes_logs.receiver]
-        }
-
-        loki.process "worker_nodes_logs" {
-          stage.label_drop {
-            values = ["filename"]
-          }
-
-          forward_to = [
-            loki.process.size_guard.receiver,
-          ]
-        }
-
-        loki.process "size_guard" {
-          forward_to = [loki.write.logsservice.receiver]
-
-          stage.truncate {
-            rule {
-              source_type = "line"
-              limit = "256KiB"
-              suffix = " [truncated]"
-            }
-          }
-        }
-    podLogs:
+      collector: alloy-logs
+    podLogsViaLoki:
       enabled: true
       extraDiscoveryRules: |-
         rule {
@@ -322,6 +342,7 @@ spec:
             suffix = " [truncated]"
           }
         }
+      collector: alloy-logs
     prometheusOperatorObjects:
       enabled: true
       serviceMonitors:
@@ -331,6 +352,7 @@ spec:
             operator: NotIn
             values:
               - monitoring
+      collector: alloy-metrics
     integrations:
       alloy:
         instances:
@@ -345,3 +367,4 @@ spec:
                 useDefaultAllowList: false
                 includeMetrics:
                   - alloy_build_info
+      collector: alloy-metrics
