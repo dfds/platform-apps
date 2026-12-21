@@ -1,7 +1,7 @@
 SHELL = /usr/bin/env bash
 
 traefik_chart_repo := https://traefik.github.io/charts
-traefik_chart_version := 42.3.0
+traefik_chart_version := 42.4.3
 gateway_api_version := v1.6.3
 
 all: crds.yaml
