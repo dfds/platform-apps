@@ -312,6 +312,8 @@ spec:
         eks.amazonaws.com/role-arn: arn:aws:iam::${flux_workload_account_id}:role/atlantis-irsa
         eks.amazonaws.com/sts-regional-endpoints: "true"
     statefulSet:
+      annotations:
+        secret.reloader.stakater.com/auto: "true"
       securityContext:
         runAsUser: 200
       priorityClassName: cluster-infrastructure
