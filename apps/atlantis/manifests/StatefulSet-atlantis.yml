@@ -10,6 +10,8 @@ metadata:
     chart: atlantis-6.11.0
     release: atlantis
     heritage: Helm
+  annotations:
+    secret.reloader.stakater.com/auto: "true"
 spec:
   serviceName: atlantis
   replicas: 1
