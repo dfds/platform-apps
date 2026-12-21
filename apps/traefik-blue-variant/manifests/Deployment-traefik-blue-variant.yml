@@ -53,8 +53,11 @@ spec:
             - --providers.kubernetesgateway
             - --providers.kubernetesgateway.statusaddress.service.name=traefik-blue-variant
             - --providers.kubernetesgateway.statusaddress.service.namespace=traefik-blue-variant
+            - --providers.kubernetesgateway.gatewayClass=traefik
             - --entryPoints.web.forwardedHeaders.insecure
+            - --entryPoints.web.transport.lifeCycle.requestAcceptGraceTimeout=5s
             - --entryPoints.websecure.http.tls=true
+            - --entryPoints.websecure.transport.lifeCycle.requestAcceptGraceTimeout=5s
             - --log.format=json
             - --log.level=ERROR
             - --accesslog=true
@@ -74,7 +77,7 @@ spec:
               value: traefik
             - name: GOMEMLIMIT
               value: 576MiB
-          image: docker.io/traefik:v3.7.17
+          image: docker.io/traefik:v3.8.2
           imagePullPolicy: IfNotPresent
           lifecycle:
             preStop:
