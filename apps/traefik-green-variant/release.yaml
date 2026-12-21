@@ -22,6 +22,8 @@ spec:
     remediation:
       retries: 3
   values:
+    image:
+      tag: v3.7.23
     deployment:
       replicas: 3
       terminationGracePeriodSeconds: 320 # needs to be higher than lifecycle.prestop period

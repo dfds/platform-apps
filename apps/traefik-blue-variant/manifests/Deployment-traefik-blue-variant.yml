@@ -76,7 +76,7 @@ spec:
               value: traefik
             - name: GOMEMLIMIT
               value: 576MiB
-          image: docker.io/traefik:v3.7.20
+          image: docker.io/traefik:v3.7.23
           imagePullPolicy: IfNotPresent
           lifecycle:
             preStop:
