@@ -10,7 +10,7 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: 42.3.0 # Make sure this version is compatible with Traefik CRDs. Use ../traefik-crds/Makefile to set a matching version
+      version: 42.4.3 # Make sure this version is compatible with Traefik CRDs. Use ../traefik-crds/Makefile to set a matching version
       sourceRef:
         kind: HelmRepository
         name: traefik
@@ -22,6 +22,8 @@ spec:
     remediation:
       retries: 3
   values:
+    image:
+      tag: v3.7.23
     deployment:
       replicas: 3
       terminationGracePeriodSeconds: 320 # needs to be higher than lifecycle.prestop period
