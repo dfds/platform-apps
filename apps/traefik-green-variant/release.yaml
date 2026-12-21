@@ -10,7 +10,7 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: 43.1.0 # Make sure this version is compatible with Traefik CRDs. Use ../traefik-crds/Makefile to set a matching version
+      version: 43.3.1 # Make sure this version is compatible with Traefik CRDs. Use ../traefik-crds/Makefile to set a matching version
       sourceRef:
         kind: HelmRepository
         name: traefik
