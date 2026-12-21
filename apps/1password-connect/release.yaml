@@ -27,6 +27,8 @@ spec:
     crds: CreateReplace
   values:
     connect:
+      annotations:
+        secret.reloader.stakater.com/auto: "true"
       priorityClassName: "cluster-infrastructure"
       api:
         httpPort: 8080 # impacts Kyverno policy for ESO provider validation apps/kyverno/policies/security/restrict-secretstore-providers.yaml
